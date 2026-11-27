@@ -1,26 +1,91 @@
+
 {% extends "base.html" %}
+
 {% block title %}
     Home | Plotib
 {% endblock %}
+
 {% block content %}
-<h1>Welcome, <a href="{% url 'profile' user.username %}">{{ user.username }}</a>!</h1><br><br>
-    <h1>Latest Videos</h1>
+
+    {% if user.is_authenticated %}
+        <h1>
+            Welcome,
+            <a href="{% url 'profile' user.username %}">
+                {{ user.username }}
+            </a>!
+        </h1>
+    {% else %}
+        <h1>Welcome to Plotib!</h1>
+        <p>
+            <a href="{% url 'login' %}">Log in</a>
+            or
+            <a href="{% url 'register' %}">create an account</a>
+            to get started.
+        </p>
+    {% endif %}
+
+    {% if query %}
+        <h2>Search results for "{{ query }}"</h2>
+    {% else %}
+        <h2>Latest Videos</h2>
+    {% endif %}
+
     <div class="video-container">
+
         {% for video in videos %}
+
             <div class="video-card">
+
                 <a href="{% url 'watch_video' video.id %}">
                     {% if video.thumbnail %}
                         <img src="{{ video.thumbnail.url }}" alt="{{ video.title }}">
                     {% else %}
-                        <div class="no-thumbnail">No thumbnail available</div>
+                        <div class="no-thumbnail">
+                            No thumbnail available
+                        </div>
                     {% endif %}
                 </a>
+
                 <h3>{{ video.title }}</h3>
-                <a href="{% url 'profile' video.uploaded_by.username %}">{{ video.uploaded_by.username }}</a>
+
+                <a href="{% url 'profile' video.uploaded_by.username %}">
+                    {{ video.uploaded_by.username }}
+                </a>
+
                 <p>{{ video.views }} views</p>
+
             </div>
+
         {% empty %}
-            <p>No videos uploaded yet.</p>
+
+    {% if query %}
+        <p>No videos found for "{{ query }}".</p>
+    {% elif category %}
+        <p>No videos available in {{ category }}.</p>
+    {% else %}
+        <p>No videos uploaded yet.</p>
+    {% endif %}
+<div class="category-navigation">
+
+    <a href="{% url 'home' %}">All</a>
+
+    <a href="{% url 'home' %}?category=Technology">Technology</a>
+
+    <a href="{% url 'home' %}?category=Education">Education</a>
+
+    <a href="{% url 'home' %}?category=Entertainment">Entertainment</a>
+
+    <a href="{% url 'home' %}?category=Gaming">Gaming</a>
+
+    <a href="{% url 'home' %}?category=Music">Music</a>
+
+    <a href="{% url 'home' %}?category=Sports">Sports</a>
+
+    <a href="{% url 'home' %}?category=Other">Other</a>
+
+</div>
         {% endfor %}
+
     </div>
+
 {% endblock %}

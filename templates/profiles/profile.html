@@ -1,25 +1,82 @@
-<!DOCTYPE html>
-<html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>{{ profile.channel_name }}</title>
-    </head>
-    <body>
-        <header>
-            {% if profile.profile_picture %}
-                <img src="{{ profile.profile_picture.url }}"
-                     alt="Profile picture"
-                     width="120" />
-            {% endif %}
-            <h1>{{ profile.channel_name }}</h1>
-            <p>@{{ profile.user.username }}</p>
-            <p>{{ profile.bio }}</p>
-        </header>
-        <section>
-            <h2>Videos</h2>
-            <p>This creator's videos will appear here.</p>
-            
-        </section>
-    </body>
-</html>
+{% extends 'base.html' %}
+
+{% block title %}
+    {{ profile.channel_name }} | Plotib
+{% endblock %}
+
+{% block content %}
+
+<section class="channel-header">
+
+    {% if profile.profile_picture %}
+        <img
+            src="{{ profile.profile_picture.url }}"
+            alt="{{ profile.channel_name }}"
+            class="channel-picture"
+        >
+    {% endif %}
+
+    <div class="channel-info">
+
+        <h1>{{ profile.channel_name }}</h1>
+
+        <p>@{{ profile.user.username }}</p>
+
+        <p>{{ videos.count }} videos</p>
+
+        <p>{{ profile.bio }}</p>
+
+        {% if user.is_authenticated and user == profile.user %}
+            <a href="{% url 'edit_profile' %}">
+                Edit Profile
+            </a>
+        {% endif %}
+
+    </div>
+
+</section>
+
+
+<section class="channel-videos">
+
+    <h2>Videos</h2>
+
+    <div class="video-container">
+
+        {% for video in videos %}
+
+            <div class="video-card">
+
+                <a href="{% url 'watch_video' video.id %}">
+
+                    {% if video.thumbnail %}
+                        <img
+                            src="{{ video.thumbnail.url }}"
+                            alt="{{ video.title }}"
+                        >
+                    {% else %}
+                        <div class="no-thumbnail">
+                            No thumbnail available
+                        </div>
+                    {% endif %}
+
+                </a>
+
+                <h3>{{ video.title }}</h3>
+
+                <p>{{ video.views }} views</p>
+
+            </div>
+
+        {% empty %}
+
+            <p>This channel hasn't uploaded any videos yet.</p>
+
+        {% endfor %}
+
+    </div>
+
+    
+</section>
+
+{% endblock %}

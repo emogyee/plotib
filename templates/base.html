@@ -10,6 +10,18 @@
     <body>
         <header class="navbar">
             <a href="{% url 'home' %}" class="logo">Plotib</a>
+            <form method="GET" action="{% url 'home' %}" class="search-form">
+
+    <input
+        type="search"
+        name="q"
+        placeholder="Search videos..."
+        value="{{ request.GET.q|default:'' }}"
+    >
+
+    <button type="submit">Search</button>
+
+</form>
             <nav class="nav-links">
                 
                 <a href="{% url 'home' %}">Home</a>

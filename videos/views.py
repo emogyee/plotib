@@ -1,15 +1,29 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect,get_object_or_404
 from django.contrib.auth.decorators import login_required
 from .forms import VideoUploadForm
-from .models import Video
-from django.shortcuts import  get_object_or_404
-
+from .models import Video 
+from django.db.models import Q
 
 # Create your views here.
 
 def home(request):
-    videos=Video.objects.select_related('uploaded_by').order_by('-uploaded_at')
-    return render(request,'videos/home.html',{'videos': videos})
+
+    query = request.GET.get('q', '')
+    category = request.GET.get('category', '')
+
+    videos = Video.objects.select_related('uploaded_by').order_by('-uploaded_at')
+
+    if query:
+        videos = videos.filter(
+            Q(title__icontains=query) |
+            Q(description__icontains=query) |
+            Q(category__icontains=query)
+        )
+    if category:
+        videos = videos.filter(category=category)
+
+
+    return render(request,'videos/home.html',{'videos': videos,'query': query,'category': category})
     
     
 @login_required(login_url='login')

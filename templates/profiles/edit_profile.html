@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Profile | Plotib{% endblock %}
+
+{% block content %}
+
+<h1>Edit Your Channel</h1>
+
+<form method="POST" enctype="multipart/form-data">
+
+    {% csrf_token %}
+
+    {{ form.as_p }}
+
+    <button type="submit">Save Changes</button>
+
+</form>
+
+{% endblock %}

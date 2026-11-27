@@ -1,6 +1,7 @@
 from django.shortcuts import redirect, render
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import authenticate, login, logout
+from .forms import ProfileUpdateForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from .models import Profile
@@ -48,3 +49,30 @@ def logout_user(request):
     logout(request)
     return redirect('login')
     
+@login_required(login_url='login')
+def edit_profile(request):
+
+    profile = request.user.profile
+
+    if request.method == 'POST':
+
+        form = ProfileUpdateForm(request.POST,request.FILES,instance=profile)
+
+        if form.is_valid():
+            form.save()
+            return redirect('profile',username=request.user.username)
+
+    else:
+        form = ProfileUpdateForm(instance=profile)
+
+    return render(request,'profiles/edit_profile.html',{'form': form})
+
+def profile(request, username):
+
+    user = get_object_or_404(User, username=username)
+
+    profile, created = Profile.objects.get_or_create(user=user,defaults={'channel_name': user.username})
+
+    videos = user.videos.all().order_by('-uploaded_at')
+
+    return render(request,'profiles/profile.html',{'profile': profile,'videos': videos})
