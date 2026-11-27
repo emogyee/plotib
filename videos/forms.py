@@ -34,7 +34,6 @@ class VideoUploadForm(forms.ModelForm):
             if extension not in allowed_extensions:
                 raise forms.ValidationError('Unsupported video format.')
 
-            if video.size > 100 * 1024 * 1024:
-                raise forms.ValidationError('Video cannot exceed 100MB.')
+           
 
         return video

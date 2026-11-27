@@ -58,8 +58,10 @@ body {
 
 
 .video-container {
-  display: grid;
-  grid-template-columns: 3fr 3fr 3fr;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
   gap: 25px;
   margin-top: 25px;
 }
@@ -68,6 +70,9 @@ body {
   background: white;
   border-radius: 10px;
   overflow: hidden;
+  flex: 1 1 1;
+  min-width: 350px;
+  width: auto;
 }
 
 .video-card img {

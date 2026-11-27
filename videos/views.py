@@ -2,8 +2,8 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from .forms import VideoUploadForm
 from .models import Video
-from django.shortcuts import render, redirect, get_object_or_404
-from .models import Video
+from django.shortcuts import  get_object_or_404
+
 
 # Create your views here.
 
