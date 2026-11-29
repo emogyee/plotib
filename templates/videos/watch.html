@@ -87,6 +87,108 @@
 
     {% endfor %}
 
+<section class="add-to-playlist">
+
+    <h3>Save to Playlist</h3>
+
+    {% if user.is_authenticated %}
+
+        {% if playlists %}
+
+            <form
+                method="POST"
+                action="{% url 'add_to_playlist' video.id %}"
+            >
+
+                {% csrf_token %}
+
+                <select name="playlist" required>
+
+                    <option value="">
+                        Select a playlist
+                    </option>
+
+                    {% for playlist in playlists %}
+
+                        <option value="{{ playlist.id }}">
+                            {{ playlist.title }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+                <button type="submit">
+                    Add to Playlist
+                </button>
+
+            </form>
+
+        {% else %}
+
+            <p>You haven't created any playlists yet.</p>
+
+            <a href="{% url 'create_playlist' %}">
+                Create a Playlist
+            </a>
+
+        {% endif %}
+
+    {% else %}
+
+        <p>
+            <a href="{% url 'login' %}">Log in</a>
+            to save videos to playlists.
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+</section>
+
+<section class="recommended-section">
+
+    <h2>Recommended Videos</h2>
+
+    <div class="video-container">
+
+        {% for recommended in recommended_videos %}
+
+            <div class="video-card">
+
+                <a href="{% url 'watch_video' recommended.id %}">
+
+                    {% if recommended.thumbnail %}
+                        <img
+                            src="{{ recommended.thumbnail.url }}"
+                            alt="{{ recommended.title }}"
+                        >
+                    {% else %}
+                        <div class="no-thumbnail">
+                            No thumbnail available
+                        </div>
+                    {% endif %}
+
+                </a>
+
+                <h3>{{ recommended.title }}</h3>
+
+                <p>{{ recommended.uploaded_by.username }}</p>
+
+                <p>{{ recommended.views }} views</p>
+
+            </div>
+
+        {% empty %}
+
+            <p>No recommended videos available yet.</p>
+
+        {% endfor %}
+
+    </div>
+
 </section>
 
 {% endblock %}

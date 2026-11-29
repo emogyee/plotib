@@ -1,0 +1,24 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+Create Playlist | Plotib
+{% endblock %}
+
+{% block content %}
+
+<h1>Create a Playlist</h1>
+
+<form method="POST">
+
+    {% csrf_token %}
+
+    {{ form.as_p }}
+
+    <button type="submit">
+        Create Playlist
+    </button>
+
+</form>
+
+{% endblock %}

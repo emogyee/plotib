@@ -4,4 +4,8 @@ from . import views
 urlpatterns = [
     path('<int:video_id>/comment/',views.add_comment,name='add_comment'),
     path('<int:comment_id>/delete/',views.delete_comment,name='delete_comment'),
+    path('playlists/create/',views.create_playlist,name='create_playlist'),
+    path('playlists/<int:playlist_id>/',views.playlist_detail,name='playlist_detail'),
+    path('videos/<int:video_id>/add-to-playlist/',views.add_to_playlist,name='add_to_playlist'),
+    path('playlists/<int:playlist_id>/delete/',views.delete_playlist,name='delete_playlist'),
 ]

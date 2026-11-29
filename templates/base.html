@@ -31,6 +31,16 @@
                     <form method="post" action="{% url 'logout' %}">
                         {% csrf_token %}
                         <button type="submit">Logout</button>
+                        <a href="{% url 'notification_list' %}">
+    Notifications
+
+    {% if unread_notification_count > 0 %}
+        <span class="notification-badge">
+            {{ unread_notification_count }}
+        </span>
+    {% endif %}
+
+</a>
                     </form>
                 {% else %}
                     <a href="{% url 'login' %}">Login</a>

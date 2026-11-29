@@ -1,0 +1,100 @@
+
+{% extends 'base.html' %}
+
+{% block title %}
+    {{ playlist.title }} | Plotib
+{% endblock %}
+
+{% block content %}
+
+<section class="playlist-header">
+
+    <h1>{{ playlist.title }}</h1>
+
+    <p>{{ playlist.description }}</p>
+
+    <p>
+        Created by: {{ playlist.owner.username }}
+    </p>
+
+    <p>
+        {{ playlist.videos.count }} videos
+    </p>
+
+</section>
+
+<section class="playlist-videos">
+
+    <h2>Videos in this Playlist</h2>
+
+    <div class="video-container">
+
+        {% for video in playlist.videos.all %}
+{% if user.is_authenticated and user == playlist.owner %}
+
+    <form
+        method="POST"
+        action="{% url 'remove_from_playlist' playlist.id video.id %}"
+    >
+        {% csrf_token %}
+
+        <button type="submit">
+            Remove from Playlist
+        </button>
+
+    </form>
+{% if user.is_authenticated and user == playlist.owner %}
+
+    <form
+        method="POST"
+        action="{% url 'delete_playlist' playlist.id %}"
+    >
+        {% csrf_token %}
+
+        <button
+            type="submit"
+            onclick="return confirm('Are you sure you want to delete this playlist?')"
+        >
+            Delete Playlist
+        </button>
+
+    </form>
+
+{% endif %}
+{% endif %}
+            <div class="video-card">
+
+                <a href="{% url 'watch_video' video.id %}">
+
+                    {% if video.thumbnail %}
+                        <img
+                            src="{{ video.thumbnail.url }}"
+                            alt="{{ video.title }}"
+                        >
+                    {% else %}
+                        <div class="no-thumbnail">
+                            No thumbnail available
+                        </div>
+                    {% endif %}
+
+                </a>
+
+                <h3>{{ video.title }}</h3>
+
+                <p>{{ video.uploaded_by.username }}</p>
+
+                <p>{{ video.views }} views</p>
+
+            </div>
+
+        {% empty %}
+
+            <p>This playlist is empty.</p>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}

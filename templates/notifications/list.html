@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    Notifications | Plotib
+{% endblock %}
+
+{% block content %}
+
+<h1>Your Notifications</h1>
+
+<div class="notifications-list">
+
+    {% for notification in notifications %}
+
+        <div class="notification {% if not notification.is_read %}unread{% endif %}">
+
+            {% if notification.actor %}
+                <strong>{{ notification.actor.username }}</strong>
+            {% else %}
+                <strong>Someone</strong>
+            {% endif %}
+
+            <p>{{ notification.message }}</p>
+
+            <small>
+                {{ notification.created_at|date:"M d, Y - H:i" }}
+            </small>
+{% if not notification.is_read %}
+
+    <form method="POST"
+          action="{% url 'mark_as_read' notification.id %}">
+
+        {% csrf_token %}
+
+        <button type="submit">
+            Mark as read
+        </button>
+
+    </form>
+
+{% else %}
+
+    <small>Read</small>
+
+{% endif %}
+            {% if notification.video %}
+                <p>
+                    <a href="{% url 'watch_video' notification.video.id %}">
+                        View video
+                    </a>
+                </p>
+            {% endif %}
+
+        </div>
+
+    {% empty %}
+
+        <p>You don't have any notifications yet.</p>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}
