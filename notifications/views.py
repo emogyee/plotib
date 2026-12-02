@@ -10,6 +10,7 @@ from .models import Notification
 
 @login_required(login_url='login')
 def notification_list(request):
+    
 
     notifications = Notification.objects.filter(
         recipient=request.user
