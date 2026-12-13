@@ -15,3 +15,25 @@ class Profile(models.Model):
 
     def __str__(self):
         return f"{self.user.username},({self.channel_name})'s Profile'"
+    
+class Subscription(models.Model):
+
+    subscriber = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='subscriptions'
+    )
+
+    channel = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='subscribers'
+    )
+
+    subscribed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('subscriber', 'channel')
+
+    def __str__(self):
+        return f'{self.subscriber.username} subscribed to {self.channel.username}'

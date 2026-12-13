@@ -14,6 +14,157 @@
             alt="{{ profile.channel_name }}"
             class="channel-picture"
         >
+        <h1>{{ profile.channel_name }}</h1>
+
+<p>{{ subscriber_count }} subscribers</p>
+
+{% if user.is_authenticated and user != profile.user %}
+
+    {% if is_subscribed %}
+
+        <form method="POST"
+              action="{% url 'unsubscribe' profile.user.username %}">
+
+            {% csrf_token %}
+
+            <button type="submit">
+                Unsubscribe
+            </button>
+
+        </form>
+
+    {% else %}
+
+        <form method="POST"
+              action="{% url 'subscribe' profile.user.username %}">
+
+            {% csrf_token %}
+
+            <button type="submit">
+                Subscribe
+            </button>
+
+        </form>
+
+    {% endif %}
+{% extends 'base.html' %}
+
+{% block title %}
+    {{ profile.channel_name }} | Plotib
+{% endblock %}
+
+{% block content %}
+
+<section class="channel-header">
+
+    {% if profile.profile_picture %}
+        <img
+            src="{{ profile.profile_picture.url }}"
+            alt="{{ profile.channel_name }}"
+            class="channel-picture"
+        >
+    {% endif %}
+
+    <div class="channel-info">
+
+        <h1>{{ profile.channel_name }}</h1>
+
+        <p>@{{ profile.user.username }}</p>
+
+        <p>{{ subscriber_count }} subscribers</p>
+
+        <p>{{ videos.count }} videos</p>
+
+        <p>{{ profile.bio }}</p>
+
+        {% if user.is_authenticated and user != profile.user %}
+
+            {% if is_subscribed %}
+
+                <form method="POST"
+                      action="{% url 'unsubscribe' profile.user.username %}">
+
+                    {% csrf_token %}
+
+                    <button type="submit">
+                        Unsubscribe
+                    </button>
+
+                </form>
+
+            {% else %}
+
+                <form method="POST"
+                      action="{% url 'subscribe' profile.user.username %}">
+
+                    {% csrf_token %}
+
+                    <button type="submit">
+                        Subscribe
+                    </button>
+
+                </form>
+
+            {% endif %}
+
+        {% endif %}
+
+        {% if user.is_authenticated and user == profile.user %}
+            <a href="{% url 'edit_profile' %}">
+                Edit Profile
+            </a>
+        {% endif %}
+
+    </div>
+
+</section>
+
+
+<section class="channel-videos">
+
+    <h2>Videos</h2>
+
+    <div class="video-container">
+
+        {% for video in videos %}
+
+            <div class="video-card">
+
+                <a href="{% url 'watch_video' video.id %}">
+
+                    {% if video.thumbnail %}
+                        <img
+                            src="{{ video.thumbnail.url }}"
+                            alt="{{ video.title }}"
+                        >
+                    {% else %}
+                        <div class="no-thumbnail">
+                            No thumbnail available
+                        </div>
+                    {% endif %}
+
+                </a>
+
+                <h3>{{ video.title }}</h3>
+
+                <p>{{ video.views }} views</p>
+
+            </div>
+
+        {% empty %}
+
+            <p>This channel hasn't uploaded any videos yet.</p>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}
+
+
+{% endif %}
     {% endif %}
 
     <div class="channel-info">

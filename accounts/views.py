@@ -4,8 +4,10 @@ from django.contrib.auth import authenticate, login, logout
 from .forms import ProfileUpdateForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from .models import Profile
+from .models import Profile,Subscription
 from django.shortcuts import get_object_or_404
+from django.views.decorators.http import require_POST
+
 
 
 # Create your views here.
@@ -37,11 +39,7 @@ def login_user(request):
 
     return render(request, 'accounts/login.html')
 
-def profile(request, username):
-    user = get_object_or_404(User,username=username)
-    profile, created = Profile.objects.get_or_create(user=user,defaults={'channel_name': user.username})
-
-    return render(request,'profiles/profile.html',{'profile': profile})
+   
 @login_required(login_url='login')
 def home(request):
     return render(request, 'home.html')
@@ -71,8 +69,67 @@ def profile(request, username):
 
     user = get_object_or_404(User, username=username)
 
-    profile, created = Profile.objects.get_or_create(user=user,defaults={'channel_name': user.username})
+    profile, created = Profile.objects.get_or_create(
+        user=user,
+        defaults={'channel_name': user.username}
+    )
 
     videos = user.videos.all().order_by('-uploaded_at')
 
-    return render(request,'profiles/profile.html',{'profile': profile,'videos': videos})
+    is_subscribed = False
+
+    if request.user.is_authenticated:
+        is_subscribed = Subscription.objects.filter(
+            subscriber=request.user,
+            channel=user
+        ).exists()
+
+    subscriber_count = Subscription.objects.filter(
+        channel=user
+    ).count()
+
+    return render(
+        request,
+        'profiles/profile.html',
+        {
+            'profile': profile,
+            'videos': videos,
+            'is_subscribed': is_subscribed,
+            'subscriber_count': subscriber_count
+        }
+    )
+
+@login_required(login_url='login')
+@require_POST
+def subscribe(request, username):
+
+    channel = get_object_or_404(
+        User,
+        username=username
+    )
+
+    if request.user == channel:
+        return redirect('profile', username=username)
+
+    Subscription.objects.get_or_create(
+        subscriber=request.user,
+        channel=channel
+    )
+
+    return redirect('profile', username=username)
+
+@login_required(login_url='login')
+@require_POST
+def unsubscribe(request, username):
+
+    channel = get_object_or_404(
+        User,
+        username=username
+    )
+
+    Subscription.objects.filter(
+        subscriber=request.user,
+        channel=channel
+    ).delete()
+
+    return redirect('profile', username=username)
