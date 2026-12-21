@@ -2,7 +2,7 @@
 import os
 
 from django import forms
-from .models import Video
+from .models import Category, Video, VideoReport
 
 
 class VideoUploadForm(forms.ModelForm):
@@ -19,6 +19,10 @@ class VideoUploadForm(forms.ModelForm):
             'description': forms.Textarea(attrs={'placeholder': 'Describe your video', 'rows': 4}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['category'].queryset = Category.objects.filter(is_active=True)
+
     def clean_video_file(self):
         video = self.cleaned_data.get('video_file')
 
@@ -32,3 +36,19 @@ class VideoUploadForm(forms.ModelForm):
                 raise forms.ValidationError('Video cannot exceed 100MB.')
 
         return video
+
+
+class VideoReportForm(forms.ModelForm):
+    class Meta:
+        model = VideoReport
+        fields = ['reason', 'details']
+        widgets = {
+            'reason': forms.Select(),
+            'details': forms.Textarea(
+                attrs={
+                    'placeholder': 'Add details to help us review this report',
+                    'rows': 3,
+                    'maxlength': 1000,
+                }
+            ),
+        }

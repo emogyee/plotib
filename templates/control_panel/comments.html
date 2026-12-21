@@ -1,0 +1,41 @@
+{% extends 'control_panel/base.html' %}
+
+{% block title %}Comments | Plotib Control Panel{% endblock %}
+{% block page_heading %}Comment Management{% endblock %}
+
+{% block content %}
+<section class="admin-panel">
+    <div class="panel-heading">
+        <div><p class="admin-eyebrow">COMMUNITY MODERATION</p><h2>Comments</h2></div>
+    </div>
+    <form method="get" class="filter-form">
+        <label>
+            <span>Search comments</span>
+            <input type="search" name="q" value="{{ query }}" placeholder="Text, user, or video">
+        </label>
+        <button class="admin-button" type="submit">Search</button>
+    </form>
+    <div class="admin-card-list">
+        {% for comment in comments %}
+            <article class="comment-card">
+                <div class="comment-card-head">
+                    <div>
+                        <strong>{{ comment.user.username }}</strong>
+                        <span>on <a href="{% url 'control_panel:video_detail' comment.video_id %}">{{ comment.video.title }}</a></span>
+                    </div>
+                    <small>{{ comment.created_at|date:"M j, Y, H:i" }}</small>
+                </div>
+                <p class="long-text">{{ comment.text }}</p>
+                <form method="post" action="{% url 'control_panel:delete_comment' comment.id %}"
+                      onsubmit="return confirm('Delete this comment?')">
+                    {% csrf_token %}
+                    <button class="danger-button" type="submit">Delete comment</button>
+                </form>
+            </article>
+        {% empty %}
+            <p class="empty-state">No matching comments found.</p>
+        {% endfor %}
+    </div>
+    {% include 'control_panel/_pagination.html' %}
+</section>
+{% endblock %}

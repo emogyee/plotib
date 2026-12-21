@@ -18,7 +18,7 @@
     </p>
 
     <p>
-        {{ playlist.videos.count }} videos
+        {{ videos|length }} videos
     </p>
 
 </section>
@@ -29,7 +29,7 @@
 
     <div class="video-container">
 
-        {% for video in playlist.videos.all %}
+        {% for video in videos %}
 {% if user.is_authenticated and user == playlist.owner %}
 
     <form
@@ -103,6 +103,11 @@
                                 {{ video.uploaded_by.username }}
                             </a>
                             <p>{{ video.views }} views &middot; {{ video.uploaded_at|timesince }} ago</p>
+                            {% if user.is_authenticated and user == video.uploaded_by %}
+                                <span class="video-status-badge status-{{ video.status }}">
+                                    {{ video.get_status_display }}
+                                </span>
+                            {% endif %}
                         </div>
                     </div>
                 </div>

@@ -1,8 +1,10 @@
 
 from django.shortcuts import render, redirect, get_object_or_404
+from django.http import HttpResponseForbidden
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.db import transaction
+from django.db.models import Q
 
 from .models import Comment, Playlist
 from .forms import PlaylistForm
@@ -13,7 +15,14 @@ from notifications.models import Notification
 @login_required(login_url='login')
 @require_POST
 def add_comment(request, video_id):
-    video = get_object_or_404(Video, id=video_id)
+    if not request.user.is_active:
+        return HttpResponseForbidden('Your account is suspended.')
+
+    video = get_object_or_404(
+        Video,
+        id=video_id,
+        status=Video.STATUS_APPROVED,
+    )
     comment_text = request.POST.get('text', '').strip()
 
     if not comment_text or len(comment_text) > 1000:
@@ -74,19 +83,37 @@ def create_playlist(request):
 
 def playlist_detail(request, playlist_id):
     playlist = get_object_or_404(
-        Playlist.objects.select_related('owner').prefetch_related('videos__uploaded_by'),
+        Playlist.objects.select_related('owner'),
         id=playlist_id
     )
+    videos = playlist.videos.select_related(
+        'uploaded_by',
+        'category',
+    )
+    if request.user.is_authenticated:
+        videos = videos.filter(
+            Q(status=Video.STATUS_APPROVED) |
+            Q(uploaded_by=request.user)
+        )
+    else:
+        videos = videos.filter(status=Video.STATUS_APPROVED)
 
     return render(request, 'playlists/detail.html', {
-        'playlist': playlist
+        'playlist': playlist,
+        'videos': videos,
     })
 
 
 @login_required(login_url='login')
 @require_POST
 def add_to_playlist(request, video_id):
-    video = get_object_or_404(Video, id=video_id)
+    video = get_object_or_404(
+        Video.objects.filter(
+            Q(status=Video.STATUS_APPROVED) |
+            Q(uploaded_by=request.user)
+        ),
+        id=video_id,
+    )
     playlist_id = request.POST.get('playlist')
 
     if not playlist_id or not playlist_id.isdecimal():

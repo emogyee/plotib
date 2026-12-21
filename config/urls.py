@@ -27,5 +27,9 @@ urlpatterns = [
     path('', include('videos.urls')),
     path('social/', include('social.urls')),
     path('notifications/', include('notifications.urls')),
+    path(
+        'control-panel/',
+        include(('control_panel.urls', 'control_panel'), namespace='control_panel'),
+    ),
     re_path(r'^media/(?P<path>.+)$', serve_media, name='serve_media'),
 ]

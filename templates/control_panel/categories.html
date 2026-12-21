@@ -1,0 +1,44 @@
+{% extends 'control_panel/base.html' %}
+
+{% block title %}Categories | Plotib Control Panel{% endblock %}
+{% block page_heading %}Category Management{% endblock %}
+
+{% block content %}
+<section class="admin-panel">
+    <div class="panel-heading">
+        <div><p class="admin-eyebrow">VIDEO CLASSIFICATION</p><h2>Categories</h2></div>
+        <a class="admin-button" href="{% url 'control_panel:category_create' %}">Add category</a>
+    </div>
+    <div class="table-wrap">
+        <table class="admin-table">
+            <thead><tr><th>Category</th><th>Videos</th><th>Upload selection</th><th>Updated</th><th>Actions</th></tr></thead>
+            <tbody>
+                {% for category in categories %}
+                    <tr>
+                        <td><strong>{{ category.name }}</strong></td>
+                        <td>{{ category.video_count }}</td>
+                        <td>
+                            <span class="account-state {% if category.is_active %}is-active{% else %}is-inactive{% endif %}">
+                                {% if category.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                        </td>
+                        <td>{{ category.updated_at|date:"M j, Y" }}</td>
+                        <td class="table-actions">
+                            <a class="table-action" href="{% url 'control_panel:category_edit' category.id %}">Edit</a>
+                            <form method="post" action="{% url 'control_panel:toggle_category' category.id %}">
+                                {% csrf_token %}
+                                <button class="text-button" type="submit">
+                                    {% if category.is_active %}Deactivate{% else %}Activate{% endif %}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="empty-state">No categories have been created.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="muted-copy">Categories used by videos are deactivated instead of deleted, preserving existing content.</p>
+</section>
+{% endblock %}

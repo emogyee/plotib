@@ -7,105 +7,134 @@
 
 {% block content %}
 
-    {% if user.is_authenticated %}
-        <h1>
-            Welcome,
-            <a href="{% url 'profile' user.username %}">
-                {{ user.username }}
-            </a>!
-        </h1>
-    {% else %}
-        <h1>Welcome to Plotib!</h1>
-        <p>
-            <a href="{% url 'login' %}">Log in</a>
-            or
-            <a href="{% url 'register' %}">create an account</a>
-            to get started.
-        </p>
-    {% endif %}
+    <section class="home-welcome{% if user.is_authenticated %} is-authenticated{% endif %}">
+        <div class="home-welcome-copy">
+            {% if user.is_authenticated %}
+                <p class="home-welcome-eyebrow">Your Plotib feed</p>
+                <h1>
+                    Welcome back,
+                    <a href="{% url 'profile' user.username %}">{{ user.username }}</a>
+                </h1>
+                <p class="home-welcome-description">
+                    Catch up with the latest videos or share something of your own.
+                </p>
+                <div class="home-welcome-actions">
+                    <a class="home-welcome-link is-primary" href="{% url 'upload_video' %}">
+                        Upload a video
+                    </a>
+                    <a class="home-welcome-link is-secondary"
+                       href="{% url 'profile' user.username %}">
+                        My channel
+                    </a>
+                </div>
+            {% else %}
+                <p class="home-welcome-eyebrow">Welcome to Plotib</p>
+                <h1>Your next favorite video starts here.</h1>
+                <p class="home-welcome-description">
+                    Discover something new to watch, or join the community and share your own.
+                </p>
+                <div class="home-welcome-actions">
+                    <a class="home-welcome-link is-primary" href="{% url 'register' %}">
+                        Create an account
+                    </a>
+                    <a class="home-welcome-link is-secondary" href="{% url 'login' %}">
+                        Log in
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+        <div class="home-welcome-art" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+                <path d="m9 6 10 6-10 6z"></path>
+            </svg>
+        </div>
+    </section>
 
-    {% if query %}
-        <h2>Search results for "{{ query }}"</h2>
-    {% else %}
-        <h2>Latest Videos</h2>
-    {% endif %}
+    <section class="home-feed" aria-labelledby="home-feed-title">
+        {% if query %}
+            <h2 id="home-feed-title" class="home-section-title">
+                Search results for "{{ query }}"
+            </h2>
+        {% else %}
+            <h2 id="home-feed-title" class="home-section-title">Latest Videos</h2>
+        {% endif %}
 
-    <div class="video-container">
-
-        {% for video in videos %}
-
-            <div class="video-card">
-
-                <a class="video-thumbnail" href="{% url 'watch_video' video.id %}">
-                    {% if video.thumbnail %}
-                        <img src="{{ video.thumbnail.url }}" alt="{{ video.title }}">
-                    {% else %}
-                        <div class="no-thumbnail">
-                            No thumbnail available
-                        </div>
-                    {% endif %}
+        <nav class="category-navigation" aria-label="Filter videos by category">
+            <a class="category-chip{% if not category %} is-active{% endif %}"
+               href="{% url 'home' %}{% if query %}?q={{ query|urlencode }}{% endif %}"
+               {% if not category %}aria-current="page"{% endif %}>
+                All
+            </a>
+            {% for category_option in categories %}
+                <a class="category-chip{% if category == category_option.name %} is-active{% endif %}"
+                   href="{% url 'home' %}?category={{ category_option.name|urlencode }}{% if query %}&q={{ query|urlencode }}{% endif %}"
+                   {% if category == category_option.name %}aria-current="page"{% endif %}>
+                    {{ category_option.name }}
                 </a>
+            {% endfor %}
+        </nav>
 
-                <div class="video-info">
-                    <a class="video-avatar"
-                       href="{% url 'profile' video.uploaded_by.username %}"
-                       aria-label="{{ video.uploaded_by.username }}">
-                        {% if video.uploaded_by.profile.profile_picture %}
-                            <img src="{{ video.uploaded_by.profile.profile_picture.url }}"
-                                 alt="{{ video.uploaded_by.username }}">
+        <div class="video-container">
+            {% for video in videos %}
+                <div class="video-card">
+                    <a class="video-thumbnail" href="{% url 'watch_video' video.id %}">
+                        {% if video.thumbnail %}
+                            <img src="{{ video.thumbnail.url }}" alt="{{ video.title }}">
                         {% else %}
-                            {{ video.uploaded_by.username|first|upper }}
+                            <div class="no-thumbnail">
+                                No thumbnail available
+                            </div>
                         {% endif %}
                     </a>
 
-                    <div class="video-text">
-                        <h3>
-                            <a href="{% url 'watch_video' video.id %}">
-                                {{ video.title }}
-                            </a>
-                        </h3>
-                        <div class="video-meta">
-                            <a class="video-channel"
-                               href="{% url 'profile' video.uploaded_by.username %}">
-                                {{ video.uploaded_by.username }}
-                            </a>
-                            <p>{{ video.views }} views &middot; {{ video.uploaded_at|timesince }} ago</p>
+                    <div class="video-info">
+                        <a class="video-avatar"
+                           href="{% url 'profile' video.uploaded_by.username %}"
+                           aria-label="{{ video.uploaded_by.username }}">
+                            {% if video.uploaded_by.profile.profile_picture %}
+                                <img src="{{ video.uploaded_by.profile.profile_picture.url }}"
+                                     alt="{{ video.uploaded_by.username }}">
+                            {% else %}
+                                {{ video.uploaded_by.username|first|upper }}
+                            {% endif %}
+                        </a>
+
+                        <div class="video-text">
+                            <h3>
+                                <a href="{% url 'watch_video' video.id %}">
+                                    {{ video.title }}
+                                </a>
+                            </h3>
+                            <div class="video-meta">
+                                <a class="video-channel"
+                                   href="{% url 'profile' video.uploaded_by.username %}">
+                                    {{ video.uploaded_by.username }}
+                                </a>
+                                <p>{{ video.views }} views &middot; {{ video.uploaded_at|timesince }} ago</p>
+                            </div>
                         </div>
                     </div>
                 </div>
-
-            </div>
-
-        {% empty %}
-
-    {% if query %}
-        <p>No videos found for "{{ query }}".</p>
-    {% elif category %}
-        <p>No videos available in {{ category }}.</p>
-    {% else %}
-        <p>No videos uploaded yet.</p>
-    {% endif %}
-<div class="category-navigation">
-
-    <a href="{% url 'home' %}">All</a>
-
-    <a href="{% url 'home' %}?category=Technology">Technology</a>
-
-    <a href="{% url 'home' %}?category=Education">Education</a>
-
-    <a href="{% url 'home' %}?category=Entertainment">Entertainment</a>
-
-    <a href="{% url 'home' %}?category=Gaming">Gaming</a>
-
-    <a href="{% url 'home' %}?category=Music">Music</a>
-
-    <a href="{% url 'home' %}?category=Sports">Sports</a>
-
-    <a href="{% url 'home' %}?category=Other">Other</a>
-
-</div>
-        {% endfor %}
-
-    </div>
+            {% empty %}
+                <div class="video-empty-state">
+                    <span class="video-empty-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" focusable="false">
+                            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5zm6 3v7l6-3.5z"></path>
+                        </svg>
+                    </span>
+                    {% if query %}
+                        <h3>No matching videos</h3>
+                        <p>Try a different search or category.</p>
+                    {% elif category %}
+                        <h3>No videos in this category yet</h3>
+                        <p>Choose another category or check back later.</p>
+                    {% else %}
+                        <h3>No videos uploaded yet</h3>
+                        <p>New videos will appear here once they are approved.</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </section>
 
 {% endblock %}

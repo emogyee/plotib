@@ -1,0 +1,63 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Plotib Control Panel{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{% static 'images/plotib-favicon.png' %}">
+    <link rel="stylesheet" href="{% static 'css/control-panel.css' %}">
+</head>
+<body class="control-panel">
+    <div class="admin-shell">
+        <aside class="admin-sidebar">
+            <a class="admin-brand" href="{% url 'control_panel:dashboard' %}">
+                <img src="{% static 'images/plotib-logo.png' %}" alt="">
+                <span>Plotib <small>CONTROL PANEL</small></span>
+            </a>
+
+            <nav class="admin-nav" aria-label="Administrator navigation">
+                <a class="{% if active_nav == 'dashboard' %}is-active{% endif %}"
+                   href="{% url 'control_panel:dashboard' %}">Dashboard</a>
+                <a class="{% if active_nav == 'video_moderation' %}is-active{% endif %}"
+                   href="{% url 'control_panel:video_moderation' %}">Video Moderation</a>
+                <a class="{% if active_nav == 'all_videos' %}is-active{% endif %}"
+                   href="{% url 'control_panel:all_videos' %}">All Videos</a>
+                <a class="{% if active_nav == 'users' %}is-active{% endif %}"
+                   href="{% url 'control_panel:users' %}">Users</a>
+                <a class="{% if active_nav == 'comments' %}is-active{% endif %}"
+                   href="{% url 'control_panel:comments' %}">Comments</a>
+                <a class="{% if active_nav == 'reports' %}is-active{% endif %}"
+                   href="{% url 'control_panel:reports' %}">Reports</a>
+                <a class="{% if active_nav == 'categories' %}is-active{% endif %}"
+                   href="{% url 'control_panel:categories' %}">Categories</a>
+                <a class="{% if active_nav == 'settings' %}is-active{% endif %}"
+                   href="{% url 'control_panel:settings' %}">Settings</a>
+            </nav>
+
+            <a class="admin-return" href="{% url 'home' %}">Return to Plotib</a>
+        </aside>
+
+        <div class="admin-workspace">
+            <header class="admin-topbar">
+                <div>
+                    <p class="admin-eyebrow">PLOTIB ADMINISTRATION</p>
+                    <h1>{% block page_heading %}Control Panel{% endblock %}</h1>
+                </div>
+                <span class="admin-user">{{ request.user.username }}</span>
+            </header>
+
+            <main class="admin-content">
+                {% if messages %}
+                    <div class="admin-messages" role="status" aria-live="polite">
+                        {% for message in messages %}
+                            <p class="admin-message {{ message.tags }}">{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+</body>
+</html>

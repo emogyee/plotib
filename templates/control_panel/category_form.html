@@ -1,0 +1,24 @@
+{% extends 'control_panel/base.html' %}
+
+{% block title %}{% if category %}Edit{% else %}Add{% endif %} Category | Plotib{% endblock %}
+{% block page_heading %}Category Management{% endblock %}
+
+{% block content %}
+<section class="admin-panel form-panel">
+    <a class="back-link" href="{% url 'control_panel:categories' %}">← Back to categories</a>
+    <p class="admin-eyebrow">EDITABLE CLASSIFICATION</p>
+    <h2>{% if category %}Edit {{ category.name }}{% else %}Add a category{% endif %}</h2>
+    <form method="post" class="stacked-form">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
+            </div>
+        {% endfor %}
+        {% if form.non_field_errors %}<div class="field-errors">{{ form.non_field_errors }}</div>{% endif %}
+        <button class="admin-button" type="submit">Save category</button>
+    </form>
+</section>
+{% endblock %}

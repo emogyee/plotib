@@ -1,0 +1,63 @@
+{% extends 'control_panel/base.html' %}
+
+{% block title %}Reports | Plotib Control Panel{% endblock %}
+{% block page_heading %}Video Reports{% endblock %}
+
+{% block content %}
+<section class="admin-panel">
+    <div class="panel-heading">
+        <div><p class="admin-eyebrow">USER SUBMISSIONS</p><h2>Reported videos</h2></div>
+    </div>
+    <form method="get" class="filter-form">
+        <label>
+            <span>Search reports</span>
+            <input type="search" name="q" value="{{ query }}" placeholder="Video, uploader, reporter, or details">
+        </label>
+        <label>
+            <span>Report status</span>
+            <select name="status">
+                <option value="">All reports</option>
+                {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button class="admin-button" type="submit">Apply filters</button>
+    </form>
+    <div class="admin-card-list">
+        {% for report in reports %}
+            <article class="report-card">
+                <div class="report-card-main">
+                    <div class="report-card-head">
+                        <div>
+                            <p class="admin-eyebrow">{{ report.get_reason_display }}</p>
+                            <h3><a href="{% url 'control_panel:video_detail' report.video_id %}">{{ report.video.title }}</a></h3>
+                        </div>
+                        <span class="status-badge status-{{ report.status }}">{{ report.get_status_display }}</span>
+                    </div>
+                    <p class="report-details">{{ report.details|default:"No additional details provided." }}</p>
+                    <small>
+                        Reported by {{ report.reporter.username }} ·
+                        Uploader {{ report.video.uploaded_by.username }} ·
+                        {{ report.created_at|date:"M j, Y, H:i" }}
+                    </small>
+                    {% if report.resolved_by %}
+                        <small class="resolved-note">
+                            Resolved by {{ report.resolved_by.username }} · {{ report.resolved_at|date:"M j, Y, H:i" }}
+                        </small>
+                    {% endif %}
+                </div>
+                {% if report.status == 'open' %}
+                    <form method="post" action="{% url 'control_panel:resolve_report' report.id %}">
+                        {% csrf_token %}
+                        <button class="secondary-button" type="submit">Mark resolved</button>
+                    </form>
+                {% endif %}
+            </article>
+        {% empty %}
+            <p class="empty-state">No reports match these filters.</p>
+        {% endfor %}
+    </div>
+    {% include 'control_panel/_pagination.html' %}
+</section>
+{% endblock %}

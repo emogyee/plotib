@@ -6,10 +6,17 @@
 <div class="watch-layout">
     <div class="watch-main">
         <div class="video-player">
-            <video controls playsinline preload="metadata">
-                <source src="{{ video.video_file.url }}">
-                Your browser does not support video playback.
-            </video>
+            {% if video_file_available %}
+                <video controls playsinline preload="metadata">
+                    <source src="{{ video.video_file.url }}">
+                    Your browser does not support video playback.
+                </video>
+            {% else %}
+                <div class="video-unavailable" role="status">
+                    <strong>This video is currently unavailable.</strong>
+                    <span>The video file could not be found in storage.</span>
+                </div>
+            {% endif %}
         </div>
 
         <section class="video-details">
@@ -34,6 +41,11 @@
                 <span class="watch-stat">{{ video.views }} views</span>
                 <span class="watch-stat">{{ video.uploaded_at|date:"M j, Y" }}</span>
                 <span class="watch-category">{{ video.category }}</span>
+                {% if user.is_authenticated and user == video.uploaded_by %}
+                    <span class="video-status-badge status-{{ video.status }}">
+                        {{ video.get_status_display }}
+                    </span>
+                {% endif %}
             </div>
 
             {% if user.is_authenticated and user == video.uploaded_by %}
@@ -54,10 +66,45 @@
             </div>
         </section>
 
+        {% if video.status == 'approved' %}
+            <section class="video-report">
+                <h2>Report this video</h2>
+                {% if user.is_authenticated %}
+                    {% if user == video.uploaded_by %}
+                        <p>You cannot report your own video.</p>
+                    {% elif has_reported %}
+                        <p>You have already submitted a report for this video.</p>
+                    {% else %}
+                        <form method="POST"
+                              action="{% url 'report_video' video.id %}"
+                              class="video-report-form">
+                            {% csrf_token %}
+                            <label for="{{ report_form.reason.id_for_label }}">
+                                Reason
+                            </label>
+                            {{ report_form.reason }}
+                            <label for="{{ report_form.details.id_for_label }}">
+                                Additional details (optional)
+                            </label>
+                            {{ report_form.details }}
+                            <button type="submit">Submit report</button>
+                        </form>
+                    {% endif %}
+                {% else %}
+                    <p>
+                        <a href="{% url 'login' %}">Log in</a>
+                        to report this video.
+                    </p>
+                {% endif %}
+            </section>
+        {% endif %}
+
         <section class="comment-section">
             <h2>Leave a comment</h2>
 
-            {% if user.is_authenticated %}
+            {% if video.status != 'approved' %}
+                <p>Comments will be available after this video is approved.</p>
+            {% elif user.is_authenticated %}
                 <form method="POST" action="{% url 'add_comment' video.id %}"
                       class="comment-form">
                     {% csrf_token %}

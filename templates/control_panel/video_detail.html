@@ -1,0 +1,117 @@
+{% extends 'control_panel/base.html' %}
+
+{% block title %}Review {{ video.title }} | Plotib{% endblock %}
+{% block page_heading %}Video Review{% endblock %}
+
+{% block content %}
+<div class="detail-heading">
+    <div>
+        <a class="back-link" href="{% url 'control_panel:video_moderation' %}">← Back to moderation</a>
+        <h2>{{ video.title }}</h2>
+        <p>Uploaded by <a href="{% url 'control_panel:user_detail' video.uploaded_by_id %}">{{ video.uploaded_by.username }}</a>
+           · {{ video.uploaded_at|date:"M j, Y, H:i" }}</p>
+    </div>
+    <span class="status-badge status-{{ video.status }}">{{ video.get_status_display }}</span>
+</div>
+
+<div class="detail-grid">
+    <section class="admin-panel">
+        {% if video_file_available %}
+            <div class="admin-video-player">
+                <video controls playsinline preload="metadata">
+                    <source src="{{ video.video_file.url }}">
+                    Your browser does not support video playback.
+                </video>
+            </div>
+        {% else %}
+            <p class="empty-state">Video file unavailable in storage.</p>
+        {% endif %}
+        <div class="video-facts">
+            <span><strong>Category</strong>{{ video.category.name }}</span>
+            <span><strong>Views</strong>{{ video.views }}</span>
+            <span><strong>Comments</strong>{{ video.comments.count }}</span>
+            <span><strong>Reports</strong>{{ video.reports.count }}</span>
+        </div>
+        <h3>Description</h3>
+        <p class="long-text">{{ video.description|default:"No description provided." }}</p>
+        {% if video.moderation_reason %}
+            <div class="moderation-note">
+                <strong>Last moderation reason</strong>
+                <p>{{ video.moderation_reason }}</p>
+                {% if video.moderated_by %}
+                    <small>By {{ video.moderated_by.username }} · {{ video.moderated_at|date:"M j, Y, H:i" }}</small>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+
+    <aside class="admin-panel">
+        <p class="admin-eyebrow">MODERATION ACTION</p>
+        <h3>Update video status</h3>
+        <form method="post" action="{% url 'control_panel:update_video_status' video.id %}" class="stacked-form">
+            {% csrf_token %}
+            <label for="video-status">Status</label>
+            <select id="video-status" name="status" required>
+                {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if video.status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <label for="moderation-reason">Moderation reason or note</label>
+            <textarea id="moderation-reason" name="reason" maxlength="2000"
+                      rows="5" placeholder="Required when rejecting a video">{{ video.moderation_reason }}</textarea>
+            <button class="admin-button" type="submit">Save moderation decision</button>
+        </form>
+        <form method="post" action="{% url 'control_panel:delete_video' video.id %}"
+              class="danger-form"
+              onsubmit="return confirm('Permanently delete this video and its uploaded files?')">
+            {% csrf_token %}
+            <button class="danger-button" type="submit">Delete video permanently</button>
+        </form>
+    </aside>
+</div>
+
+<section class="admin-panel section-gap">
+    <div class="panel-heading">
+        <div><p class="admin-eyebrow">COMMUNITY FEEDBACK</p><h2>Reports</h2></div>
+        <a href="{% url 'control_panel:reports' %}">All reports</a>
+    </div>
+    {% for report in video.reports.all %}
+        <article class="review-item">
+            <div>
+                <strong>{{ report.get_reason_display }}</strong>
+                <span class="status-badge status-{{ report.status }}">{{ report.get_status_display }}</span>
+                <p>{{ report.details|default:"No additional details." }}</p>
+                <small>Reported by {{ report.reporter.username }} · {{ report.created_at|date:"M j, Y, H:i" }}</small>
+            </div>
+            {% if report.status == 'open' %}
+                <form method="post" action="{% url 'control_panel:resolve_report' report.id %}">
+                    {% csrf_token %}
+                    <button class="secondary-button" type="submit">Resolve</button>
+                </form>
+            {% endif %}
+        </article>
+    {% empty %}
+        <p class="empty-state">There are no reports for this video.</p>
+    {% endfor %}
+</section>
+
+<section class="admin-panel section-gap">
+    <div class="panel-heading"><div><p class="admin-eyebrow">DISCUSSION</p><h2>Comments</h2></div></div>
+    {% for comment in video.comments.all %}
+        <article class="review-item">
+            <div>
+                <strong>{{ comment.user.username }}</strong>
+                <p>{{ comment.text }}</p>
+                <small>{{ comment.created_at|date:"M j, Y, H:i" }}</small>
+            </div>
+            <form method="post" action="{% url 'control_panel:delete_comment' comment.id %}"
+                  onsubmit="return confirm('Delete this comment?')">
+                {% csrf_token %}
+                <button class="danger-button" type="submit">Delete</button>
+            </form>
+        </article>
+    {% empty %}
+        <p class="empty-state">No comments on this video.</p>
+    {% endfor %}
+</section>
+{% endblock %}

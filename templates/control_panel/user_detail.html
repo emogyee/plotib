@@ -1,0 +1,78 @@
+{% extends 'control_panel/base.html' %}
+
+{% block title %}{{ target_user.username }} | User Management{% endblock %}
+{% block page_heading %}User Management{% endblock %}
+
+{% block content %}
+<div class="detail-heading">
+    <div>
+        <a class="back-link" href="{% url 'control_panel:users' %}">← Back to users</a>
+        <h2>{{ target_user.username }}</h2>
+        <p>{{ target_user.email|default:"No email set" }} · Joined {{ target_user.date_joined|date:"M j, Y" }}</p>
+    </div>
+    <span class="account-state {% if target_user.is_active %}is-active{% else %}is-inactive{% endif %}">
+        {% if target_user.is_active %}Active{% else %}Suspended{% endif %}
+    </span>
+</div>
+
+<div class="detail-grid">
+    <section class="admin-panel">
+        <p class="admin-eyebrow">CHANNEL PROFILE</p>
+        <h3>{{ profile.channel_name|default:target_user.username }}</h3>
+        <p class="long-text">{{ profile.bio|default:"No channel description." }}</p>
+        {% if profile %}
+            <a class="table-action" href="{% url 'profile' target_user.username %}" target="_blank" rel="noopener">
+                View public profile
+            </a>
+        {% endif %}
+    </section>
+    <section class="admin-panel">
+        <p class="admin-eyebrow">ACCOUNT ACTIONS</p>
+        <h3>{% if target_user.is_active %}Suspend account{% else %}Reactivate account{% endif %}</h3>
+        <p class="muted-copy">Suspended users cannot sign in, upload videos, or comment.</p>
+        {% if target_user == request.user %}
+            <p class="muted-copy">You cannot suspend or delete the administrator account you are using.</p>
+        {% else %}
+            <form method="post" action="{% url 'control_panel:update_user_status' target_user.id %}"
+                  onsubmit="return confirm('{% if target_user.is_active %}Suspend{% else %}Reactivate{% endif %} this account?')">
+                {% csrf_token %}
+                <input type="hidden" name="active" value="{% if target_user.is_active %}false{% else %}true{% endif %}">
+                <button class="admin-button" type="submit">
+                    {% if target_user.is_active %}Suspend user{% else %}Reactivate user{% endif %}
+                </button>
+            </form>
+            <form method="post" action="{% url 'control_panel:delete_user' target_user.id %}"
+                  class="danger-form"
+                  onsubmit="return confirm('Permanently delete this account and its content? This cannot be undone.')">
+                {% csrf_token %}
+                <button class="danger-button" type="submit">Delete account permanently</button>
+            </form>
+        {% endif %}
+    </section>
+</div>
+
+<section class="admin-panel section-gap">
+    <div class="panel-heading">
+        <div><p class="admin-eyebrow">CONTENT BY THIS USER</p><h2>Uploaded videos ({{ videos|length }})</h2></div>
+    </div>
+    <div class="table-wrap">
+        <table class="admin-table">
+            <thead><tr><th>Title</th><th>Category</th><th>Status</th><th>Views</th><th>Uploaded</th><th></th></tr></thead>
+            <tbody>
+                {% for video in videos %}
+                    <tr>
+                        <td>{{ video.title }}</td>
+                        <td>{{ video.category.name }}</td>
+                        <td><span class="status-badge status-{{ video.status }}">{{ video.get_status_display }}</span></td>
+                        <td>{{ video.views }}</td>
+                        <td>{{ video.uploaded_at|date:"M j, Y" }}</td>
+                        <td><a class="table-action" href="{% url 'control_panel:video_detail' video.id %}">Review</a></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="empty-state">This user has not uploaded any videos.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -23,10 +23,19 @@ service Shell:
 python manage.py createsuperuser
 ```
 
+The custom administrator dashboard is available at `/control-panel/` to
+superusers. It provides video moderation, user and comment management, report
+review, category editing, and read-only deployment settings. Django's `/admin/`
+remains available as a secondary backend.
+
 For custom domains, add the domain to `ALLOWED_HOSTS` and its HTTPS origin to
 `CSRF_TRUSTED_ORIGINS` in the Render environment. Configure `EMAIL_HOST`,
 `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and `EMAIL_USE_TLS` if
 the app starts sending email.
+
+HTTPS redirects and one-year HSTS are enabled in production. HSTS
+`includeSubDomains` and `preload` remain disabled until every subdomain of a
+custom domain is confirmed to use HTTPS.
 
 The attached disk is local to one service instance; use object storage instead
 if the app needs multiple instances or CDN-backed media delivery.

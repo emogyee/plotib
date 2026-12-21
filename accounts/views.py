@@ -10,6 +10,7 @@ from django.db import transaction
 from .forms import ProfileUpdateForm
 from .models import Profile, Subscription
 from notifications.models import Notification
+from videos.models import Video
 
 
 def register(request):
@@ -108,8 +109,13 @@ def profile(request, username):
         defaults={'channel_name': channel_user.username}
     )
 
+    is_owner = request.user.is_authenticated and request.user == channel_user
     query = request.GET.get('q', '').strip()
-    videos = channel_user.videos.all().order_by('-uploaded_at')
+    videos = channel_user.videos.select_related(
+        'category'
+    ).order_by('-uploaded_at')
+    if not is_owner:
+        videos = videos.filter(status=Video.STATUS_APPROVED)
     video_count = videos.count()
 
     if query:
@@ -135,6 +141,7 @@ def profile(request, username):
             'videos': videos,
             'video_count': video_count,
             'query': query,
+            'is_owner': is_owner,
             'is_subscribed': is_subscribed,
             'subscriber_count': subscriber_count
         }

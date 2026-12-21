@@ -1,0 +1,81 @@
+{% extends 'control_panel/base.html' %}
+
+{% block title %}{% if active_nav == 'video_moderation' %}Video Moderation{% else %}All Videos{% endif %} | Plotib{% endblock %}
+{% block page_heading %}{% if active_nav == 'video_moderation' %}Video Moderation{% else %}All Videos{% endif %}{% endblock %}
+
+{% block content %}
+<section class="admin-panel">
+    <div class="panel-heading">
+        <div>
+            <p class="admin-eyebrow">
+                {% if active_nav == 'video_moderation' %}REVIEW QUEUE{% else %}CONTENT LIBRARY{% endif %}
+            </p>
+            <h2>{% if active_nav == 'video_moderation' %}Review uploaded videos{% else %}Manage all videos{% endif %}</h2>
+        </div>
+    </div>
+
+    <form method="get" class="filter-form">
+        <label>
+            <span>Search videos</span>
+            <input type="search" name="q" value="{{ query }}"
+                   placeholder="Title, uploader, or category">
+        </label>
+        <label>
+            <span>Status</span>
+            <select name="status">
+                <option value="" {% if not selected_status %}selected{% endif %}>All statuses</option>
+                {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                {% endfor %}
+                <option value="reported" {% if selected_status == 'reported' %}selected{% endif %}>
+                    Reported
+                </option>
+            </select>
+        </label>
+        <button class="admin-button" type="submit">Apply filters</button>
+    </form>
+
+    <div class="table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Video</th>
+                    <th>Uploader</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Reports</th>
+                    <th>Uploaded</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for video in videos %}
+                    <tr>
+                        <td>
+                            <div class="video-table-title">
+                                {% if video.thumbnail %}
+                                    <img src="{{ video.thumbnail.url }}" alt="">
+                                {% else %}
+                                    <span class="video-placeholder">▶</span>
+                                {% endif %}
+                                <span>{{ video.title }}</span>
+                            </div>
+                        </td>
+                        <td>{{ video.uploaded_by.username }}</td>
+                        <td>{{ video.category.name }}</td>
+                        <td><span class="status-badge status-{{ video.status }}">{{ video.get_status_display }}</span></td>
+                        <td>{{ video.report_count }}</td>
+                        <td>{{ video.uploaded_at|date:"M j, Y" }}</td>
+                        <td><a class="table-action" href="{% url 'control_panel:video_detail' video.id %}">Review</a></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="empty-state">No matching videos found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'control_panel/_pagination.html' %}
+</section>
+{% endblock %}

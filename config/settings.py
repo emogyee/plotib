@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     'videos',
     'social',
     'notifications',
+    'control_panel',
 ]
 
 

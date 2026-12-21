@@ -7,6 +7,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Plotib{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{% static 'images/plotib-favicon.png' %}">
     <link rel="stylesheet" href="{% static 'css/styles.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
@@ -25,15 +26,21 @@
                 <span></span>
             </button>
 
-            <a href="{% url 'home' %}" class="logo">Plotib</a>
+            <a href="{% url 'home' %}" class="logo">
+                <img src="{% static 'images/plotib-logo.png' %}" alt="Plotib">
+            </a>
         </div>
 
         <form method="GET" action="{% url 'home' %}" class="search-form">
             <input type="search" name="q" placeholder="Search videos..."
                    value="{{ request.GET.q|default:'' }}"
                    aria-label="Search videos">
-            <button type="submit" aria-label="Search">
+            <button type="submit" aria-label="Search" aria-expanded="false">
                 <span>Search</span>
+                <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="m20 20-4-4"></path>
+                </svg>
             </button>
         </form>
 
@@ -97,7 +104,9 @@
     <aside class="sidebar" id="sidebar">
 
         <div class="sidebar-header">
-            <a href="{% url 'home' %}" class="logo">Plotib</a>
+            <a href="{% url 'home' %}" class="logo">
+                <img src="{% static 'images/plotib-logo.png' %}" alt="Plotib">
+            </a>
 
             <button type="button" id="closeSidebar"
                     class="close-sidebar" aria-label="Close sidebar">
@@ -165,6 +174,13 @@
                     Upload Video
                 </a>
 
+                {% if user.is_superuser %}
+                    <a href="{% url 'control_panel:dashboard' %}"
+                       class="sidebar-link">
+                        Control Panel
+                    </a>
+                {% endif %}
+
                 <form method="POST" action="{% url 'logout' %}" class="sidebar-logout">
                     {% csrf_token %}
                     <button type="submit" class="sidebar-link">
@@ -205,6 +221,13 @@
 
     <!-- MAIN CONTENT -->
     <main class="main-content">
+        {% if messages %}
+            <div class="site-messages" role="status" aria-live="polite">
+                {% for message in messages %}
+                    <p class="site-message {{ message.tags }}">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
         {% block content %}{% endblock %}
     </main>
 
@@ -215,6 +238,19 @@
         const sidebar = document.getElementById('sidebar');
         const overlay = document.getElementById('sidebarOverlay');
         const closeSidebar = document.getElementById('closeSidebar');
+        const searchForm = document.querySelector('.search-form');
+        const searchButton = searchForm.querySelector('button');
+        const searchInput = searchForm.querySelector('input');
+
+        function closeMobileSearch() {
+            searchForm.classList.remove('is-open');
+            searchButton.setAttribute('aria-expanded', 'false');
+            searchButton.setAttribute('aria-label', 'Open search');
+        }
+
+        if (window.matchMedia('(max-width: 700px)').matches) {
+            searchButton.setAttribute('aria-label', 'Open search');
+        }
 
         function openSidebar() {
             sidebar.classList.add('is-open');
@@ -233,10 +269,24 @@
         menuToggle.addEventListener('click', openSidebar);
         closeSidebar.addEventListener('click', hideSidebar);
         overlay.addEventListener('click', hideSidebar);
+        searchButton.addEventListener('click', function(event) {
+            if (window.matchMedia('(max-width: 700px)').matches
+                    && !searchForm.classList.contains('is-open')) {
+                event.preventDefault();
+                searchForm.classList.add('is-open');
+                searchButton.setAttribute('aria-expanded', 'true');
+                searchButton.setAttribute('aria-label', 'Search');
+                searchInput.focus();
+            }
+        });
 
         document.addEventListener('keydown', function(event) {
             if (event.key === 'Escape') {
                 hideSidebar();
+                if (searchForm.classList.contains('is-open')) {
+                    closeMobileSearch();
+                    searchButton.focus();
+                }
             }
         });
 

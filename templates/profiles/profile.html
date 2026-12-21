@@ -143,6 +143,11 @@
                                 {{ video.uploaded_by.username }}
                             </a>
                             <p>{{ video.views }} views &middot; {{ video.uploaded_at|timesince }} ago</p>
+                            {% if is_owner %}
+                                <span class="video-status-badge status-{{ video.status }}">
+                                    {{ video.get_status_display }}
+                                </span>
+                            {% endif %}
                             {% if user.is_authenticated and user == profile.user %}
                                 <form class="video-delete-form"
                                       method="POST"

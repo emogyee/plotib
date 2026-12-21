@@ -1,0 +1,45 @@
+{% extends 'control_panel/base.html' %}
+
+{% block title %}Users | Plotib Control Panel{% endblock %}
+{% block page_heading %}User Management{% endblock %}
+
+{% block content %}
+<section class="admin-panel">
+    <div class="panel-heading">
+        <div><p class="admin-eyebrow">ACCOUNT MANAGEMENT</p><h2>Registered users</h2></div>
+    </div>
+    <form method="get" class="filter-form">
+        <label>
+            <span>Search users</span>
+            <input type="search" name="q" value="{{ query }}" placeholder="Username or email">
+        </label>
+        <button class="admin-button" type="submit">Search</button>
+    </form>
+    <div class="table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr><th>User</th><th>Email</th><th>Videos</th><th>Joined</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for account in users %}
+                    <tr>
+                        <td><strong>{{ account.username }}</strong>{% if account.is_superuser %}<small class="table-subtext">Superuser</small>{% endif %}</td>
+                        <td>{{ account.email|default:"—" }}</td>
+                        <td>{{ account.video_count }}</td>
+                        <td>{{ account.date_joined|date:"M j, Y" }}</td>
+                        <td>
+                            <span class="account-state {% if account.is_active %}is-active{% else %}is-inactive{% endif %}">
+                                {% if account.is_active %}Active{% else %}Suspended{% endif %}
+                            </span>
+                        </td>
+                        <td><a class="table-action" href="{% url 'control_panel:user_detail' account.id %}">Manage</a></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="empty-state">No users match that search.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'control_panel/_pagination.html' %}
+</section>
+{% endblock %}
