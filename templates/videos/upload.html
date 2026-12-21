@@ -1,16 +1,23 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Upload Video</title>
-    </head>
-    <body>
+{% extends 'base.html' %}
+
+{% block title %}Upload Video | Plotib{% endblock %}
+
+{% block content %}
+<section class="upload-page">
+    <div class="upload-panel">
         <h1>Publish a Video</h1>
-        <form method="post" enctype="multipart/form-data">
-            {% csrf_token %} {{ form.as_p }}
-            <button type="submit">Publish Video</button>
+        <p class="upload-description">
+            Share a new video with the Plotib community.
+        </p>
+
+        <form method="post" enctype="multipart/form-data" class="upload-form">
+            {% csrf_token %}
+            {{ form.as_p }}
+
+            <button type="submit" class="upload-submit">
+                Publish Video
+            </button>
         </form>
-    </body>
-</html>
+    </div>
+</section>
+{% endblock %}

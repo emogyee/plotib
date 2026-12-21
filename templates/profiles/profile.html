@@ -6,123 +6,97 @@
 
 {% block content %}
 
-<section class="channel-header">
-
-    {% if profile.profile_picture %}
-        <img
-            src="{{ profile.profile_picture.url }}"
-            alt="{{ profile.channel_name }}"
-            class="channel-picture"
-        >
-        <h1>{{ profile.channel_name }}</h1>
-
-<p>{{ subscriber_count }} subscribers</p>
-
-{% if user.is_authenticated and user != profile.user %}
-
-    {% if is_subscribed %}
-
-        <form method="POST"
-              action="{% url 'unsubscribe' profile.user.username %}">
-
-            {% csrf_token %}
-
-            <button type="submit">
-                Unsubscribe
-            </button>
-
-        </form>
-
-    {% else %}
-
-        <form method="POST"
-              action="{% url 'subscribe' profile.user.username %}">
-
-            {% csrf_token %}
-
-            <button type="submit">
-                Subscribe
-            </button>
-
-        </form>
-
-    {% endif %}
-{% extends 'base.html' %}
-
-{% block title %}
-    {{ profile.channel_name }} | Plotib
-{% endblock %}
-
-{% block content %}
-
-<section class="channel-header">
-
-    {% if profile.profile_picture %}
-        <img
-            src="{{ profile.profile_picture.url }}"
-            alt="{{ profile.channel_name }}"
-            class="channel-picture"
-        >
-    {% endif %}
-
-    <div class="channel-info">
-
-        <h1>{{ profile.channel_name }}</h1>
-
-        <p>@{{ profile.user.username }}</p>
-
-        <p>{{ subscriber_count }} subscribers</p>
-
-        <p>{{ videos.count }} videos</p>
-
-        <p>{{ profile.bio }}</p>
-
-        {% if user.is_authenticated and user != profile.user %}
-
-            {% if is_subscribed %}
-
-                <form method="POST"
-                      action="{% url 'unsubscribe' profile.user.username %}">
-
-                    {% csrf_token %}
-
-                    <button type="submit">
-                        Unsubscribe
-                    </button>
-
-                </form>
-
+<div class="channel-page">
+    <section class="channel-header">
+        <div class="channel-avatar">
+            {% if profile.profile_picture %}
+                <img
+                    src="{{ profile.profile_picture.url }}"
+                    alt="{{ profile.channel_name }}"
+                >
             {% else %}
-
-                <form method="POST"
-                      action="{% url 'subscribe' profile.user.username %}">
-
-                    {% csrf_token %}
-
-                    <button type="submit">
-                        Subscribe
-                    </button>
-
-                </form>
-
+                <span>{{ profile.channel_name|first|upper }}</span>
             {% endif %}
+        </div>
 
-        {% endif %}
+        <div class="channel-info">
+            <h1>{{ profile.channel_name }}</h1>
 
-        {% if user.is_authenticated and user == profile.user %}
-            <a href="{% url 'edit_profile' %}">
-                Edit Profile
-            </a>
-        {% endif %}
+            <div class="channel-identity">
+                <span>@{{ profile.user.username }}</span>
+                <span class="channel-stat" aria-label="{{ subscriber_count }} subscribers">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="10" cy="7" r="4"/>
+                        <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    {{ subscriber_count }}
+                </span>
+                <span class="channel-stat" aria-label="{{ video_count }} videos">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="5" width="18" height="14" rx="2"/>
+                        <path d="m10 9 5 3-5 3z"/>
+                    </svg>
+                    {{ video_count }}
+                </span>
+            </div>
 
-    </div>
+            <details class="channel-about">
+                <summary>
+                    <span>More about this channel</span>
+                    <span class="channel-about-more">...more</span>
+                </summary>
+                {% if profile.bio %}
+                    <p>{{ profile.bio }}</p>
+                {% else %}
+                    <p>This channel hasn't added a description yet.</p>
+                {% endif %}
+            </details>
 
-</section>
+            <div class="channel-actions">
+                {% if user.is_authenticated and user == profile.user %}
+                    <a class="channel-action-button"
+                       href="{% url 'edit_profile' %}">
+                        Customize channel
+                    </a>
+                    <a class="channel-action-button channel-action-secondary"
+                       href="#channel-videos">
+                        Manage videos
+                    </a>
+                {% elif user.is_authenticated %}
+                    <form method="POST"
+                          action="{% if is_subscribed %}{% url 'unsubscribe' profile.user.username %}{% else %}{% url 'subscribe' profile.user.username %}{% endif %}">
+                        {% csrf_token %}
+                        <button class="channel-action-button" type="submit">
+                            {% if is_subscribed %}Unsubscribe{% else %}Subscribe{% endif %}
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <nav class="channel-tabs" aria-label="Channel content">
+        <a class="channel-tab is-active" href="#channel-videos">Videos</a>
+        <span class="channel-tab is-disabled" aria-disabled="true"
+              title="Posts aren't available yet">Posts</span>
+        <form class="channel-search" method="get"
+              action="{% url 'profile' profile.user.username %}">
+            <input type="search" name="q" value="{{ query }}"
+                   placeholder="Search videos" aria-label="Search channel videos">
+            <button type="submit" aria-label="Search videos">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/>
+                    <path d="m20 20-4-4"/>
+                </svg>
+            </button>
+        </form>
+    </nav>
+</div>
 
 
-<section class="channel-videos">
-
-    <h2>Videos</h2>
+<section class="channel-videos" id="channel-videos">
+    <h2>{% if query %}Search results for "{{ query }}"{% else %}Videos{% endif %}</h2>
 
     <div class="video-container">
 
@@ -130,7 +104,7 @@
 
             <div class="video-card">
 
-                <a href="{% url 'watch_video' video.id %}">
+                <a class="video-thumbnail" href="{% url 'watch_video' video.id %}">
 
                     {% if video.thumbnail %}
                         <img
@@ -145,89 +119,50 @@
 
                 </a>
 
-                <h3>{{ video.title }}</h3>
+                <div class="video-info">
+                    <a class="video-avatar"
+                       href="{% url 'profile' video.uploaded_by.username %}"
+                       aria-label="{{ video.uploaded_by.username }}">
+                        {% if video.uploaded_by.profile.profile_picture %}
+                            <img src="{{ video.uploaded_by.profile.profile_picture.url }}"
+                                 alt="{{ video.uploaded_by.username }}">
+                        {% else %}
+                            {{ video.uploaded_by.username|first|upper }}
+                        {% endif %}
+                    </a>
 
-                <p>{{ video.views }} views</p>
-
-            </div>
-
-        {% empty %}
-
-            <p>This channel hasn't uploaded any videos yet.</p>
-
-        {% endfor %}
-
-    </div>
-
-</section>
-
-{% endblock %}
-
-
-{% endif %}
-    {% endif %}
-
-    <div class="channel-info">
-
-        <h1>{{ profile.channel_name }}</h1>
-
-        <p>@{{ profile.user.username }}</p>
-
-        <p>{{ videos.count }} videos</p>
-
-        <p>{{ profile.bio }}</p>
-
-        {% if user.is_authenticated and user == profile.user %}
-            <a href="{% url 'edit_profile' %}">
-                Edit Profile
-            </a>
-        {% endif %}
-
-    </div>
-
-</section>
-
-
-<section class="channel-videos">
-
-    <h2>Videos</h2>
-
-    <div class="video-container">
-
-        {% for video in videos %}
-
-            <div class="video-card">
-
-                <a href="{% url 'watch_video' video.id %}">
-
-                    {% if video.thumbnail %}
-                        <img
-                            src="{{ video.thumbnail.url }}"
-                            alt="{{ video.title }}"
-                        >
-                    {% else %}
-                        <div class="no-thumbnail">
-                            No thumbnail available
+                    <div class="video-text">
+                        <h3>
+                            <a href="{% url 'watch_video' video.id %}">
+                                {{ video.title }}
+                            </a>
+                        </h3>
+                        <div class="video-meta">
+                            <a class="video-channel"
+                               href="{% url 'profile' video.uploaded_by.username %}">
+                                {{ video.uploaded_by.username }}
+                            </a>
+                            <p>{{ video.views }} views &middot; {{ video.uploaded_at|timesince }} ago</p>
                         </div>
-                    {% endif %}
-
-                </a>
-
-                <h3>{{ video.title }}</h3>
-
-                <p>{{ video.views }} views</p>
+                    </div>
+                </div>
 
             </div>
 
         {% empty %}
 
-            <p>This channel hasn't uploaded any videos yet.</p>
+            <p>
+                {% if query %}
+                    No videos match your search.
+                {% else %}
+                    This channel hasn't uploaded any videos yet.
+                {% endif %}
+            </p>
 
         {% endfor %}
 
     </div>
 
-    
 </section>
 
 {% endblock %}

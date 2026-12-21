@@ -36,7 +36,7 @@
 
             <div class="video-card">
 
-                <a href="{% url 'watch_video' video.id %}">
+                <a class="video-thumbnail" href="{% url 'watch_video' video.id %}">
                     {% if video.thumbnail %}
                         <img src="{{ video.thumbnail.url }}" alt="{{ video.title }}">
                     {% else %}
@@ -46,13 +46,33 @@
                     {% endif %}
                 </a>
 
-                <h3>{{ video.title }}</h3>
+                <div class="video-info">
+                    <a class="video-avatar"
+                       href="{% url 'profile' video.uploaded_by.username %}"
+                       aria-label="{{ video.uploaded_by.username }}">
+                        {% if video.uploaded_by.profile.profile_picture %}
+                            <img src="{{ video.uploaded_by.profile.profile_picture.url }}"
+                                 alt="{{ video.uploaded_by.username }}">
+                        {% else %}
+                            {{ video.uploaded_by.username|first|upper }}
+                        {% endif %}
+                    </a>
 
-                <a href="{% url 'profile' video.uploaded_by.username %}">
-                    {{ video.uploaded_by.username }}
-                </a>
-
-                <p>{{ video.views }} views</p>
+                    <div class="video-text">
+                        <h3>
+                            <a href="{% url 'watch_video' video.id %}">
+                                {{ video.title }}
+                            </a>
+                        </h3>
+                        <div class="video-meta">
+                            <a class="video-channel"
+                               href="{% url 'profile' video.uploaded_by.username %}">
+                                {{ video.uploaded_by.username }}
+                            </a>
+                            <p>{{ video.views }} views &middot; {{ video.uploaded_at|timesince }} ago</p>
+                        </div>
+                    </div>
+                </div>
 
             </div>
 

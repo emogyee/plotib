@@ -1,18 +1,24 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Create Account</title>
-    </head>
-    <body>
-        <h1>Create an Account</h1>
-        <form method="post">
+{% extends 'base.html' %}
+
+{% block title %}Create Account | Plotib{% endblock %}
+
+{% block content %}
+<section class="auth-page">
+    <div class="auth-panel">
+        <h1>Create an account</h1>
+        <p class="auth-description">Join Plotib to share and follow videos.</p>
+
+        <form method="post" class="auth-form">
             {% csrf_token %}
             {{ form.as_p }}
-            <button type="submit">Register</button>
+
+            <button type="submit" class="auth-submit">Create account</button>
         </form>
-        <p><a href="{% url 'login' %}">Already have an account? Login here.</a></p>
-        </body>
-    </html>
+
+        <p class="auth-switch">
+            Already have an account?
+            <a href="{% url 'login' %}">Log in</a>
+        </p>
+    </div>
+</section>
+{% endblock %}

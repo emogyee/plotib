@@ -1,31 +1,39 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Login</title>
-    </head>
-    <body>
-        <h1>Welcome Back</h1>
+{% extends 'base.html' %}
+
+{% block title %}Login | Plotib{% endblock %}
+
+{% block content %}
+<section class="auth-page">
+    <div class="auth-panel">
+        <h1>Welcome back</h1>
+        <p class="auth-description">Log in to continue to Plotib.</p>
+
         {% if error %}
-            <p>{{ error }}</p>
+            <p class="auth-error" role="alert">{{ error }}</p>
         {% endif %}
-        <form method="post">
+
+        <form method="post" class="auth-form">
             {% csrf_token %}
-            <label>Username</label>
-            <input type="text" name="username" required />
-            <br />
-            <br />
-            <label>Password</label>
-            <input type="password" name="password" required />
-            <br />
-            <br />
-            <button type="submit">Login</button>
+
+            <div class="auth-field">
+                <label for="login-username">Username</label>
+                <input id="login-username" type="text" name="username"
+                       autocomplete="username" required>
+            </div>
+
+            <div class="auth-field">
+                <label for="login-password">Password</label>
+                <input id="login-password" type="password" name="password"
+                       autocomplete="current-password" required>
+            </div>
+
+            <button type="submit" class="auth-submit">Login</button>
         </form>
-        <p>
+
+        <p class="auth-switch">
             Don't have an account?
-            <a href="{% url 'register' %}">Register</a>
+            <a href="{% url 'register' %}">Create one</a>
         </p>
-    </body>
-</html>
+    </div>
+</section>
+{% endblock %}

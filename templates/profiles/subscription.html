@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block title %}My Subscriptions | Plotib{% endblock %}
+
+{% block content %}
+<section class="channel-list-page">
+    <h1>My Subscriptions</h1>
+    <p class="channel-list-description">Channels you follow</p>
+
+    <div class="channel-list-grid">
+        {% for subscription in subscriptions %}
+            <a class="channel-list-card"
+               href="{% url 'profile' subscription.channel.username %}">
+                <span class="channel-list-avatar">
+                    {% if subscription.channel.profile.profile_picture %}
+                        <img
+                            src="{{ subscription.channel.profile.profile_picture.url }}"
+                            alt=""
+                        >
+                    {% else %}
+                        {{ subscription.channel.profile.channel_name|first|upper }}
+                    {% endif %}
+                </span>
+                <span class="channel-list-copy">
+                    <strong>{{ subscription.channel.profile.channel_name }}</strong>
+                    <span>@{{ subscription.channel.username }}</span>
+                </span>
+                <span class="channel-list-action">View channel</span>
+            </a>
+        {% empty %}
+            <p class="channel-list-empty">
+                You haven't subscribed to any channels yet.
+            </p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

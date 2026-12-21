@@ -3,17 +3,19 @@
 {% block title %}Edit Profile | Plotib{% endblock %}
 
 {% block content %}
+<section class="edit-profile-page">
+    <div class="auth-panel">
+        <h1>Customize your channel</h1>
+        <p class="auth-description">
+            Update your channel name, description, and profile picture.
+        </p>
 
-<h1>Edit Your Channel</h1>
+        <form method="POST" enctype="multipart/form-data" class="auth-form">
+            {% csrf_token %}
+            {{ form.as_p }}
 
-<form method="POST" enctype="multipart/form-data">
-
-    {% csrf_token %}
-
-    {{ form.as_p }}
-
-    <button type="submit">Save Changes</button>
-
-</form>
-
+            <button type="submit" class="auth-submit">Save changes</button>
+        </form>
+    </div>
+</section>
 {% endblock %}

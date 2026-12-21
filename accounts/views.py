@@ -1,91 +1,130 @@
-from django.shortcuts import redirect, render
+
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import authenticate, login, logout
-from .forms import ProfileUpdateForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from .models import Profile,Subscription
-from django.shortcuts import get_object_or_404
 from django.views.decorators.http import require_POST
+from django.db import transaction
+
+from .forms import ProfileUpdateForm
+from .models import Profile, Subscription
+from notifications.models import Notification
 
 
-
-# Create your views here.
 def register(request):
     if request.method == 'POST':
         form = UserCreationForm(request.POST)
+
         if form.is_valid():
-            user = form.save()
-            Profile.objects.create(user=user,channel_name=user.username)
+            with transaction.atomic():
+                user = form.save()
+
+                Profile.objects.get_or_create(
+                    user=user,
+                    defaults={'channel_name': user.username}
+                )
+
             return redirect('login')
+
     else:
         form = UserCreationForm()
-    return render(request, 'accounts/register.html', {'form': form})
 
+    return render(request, 'accounts/register.html', {
+        'form': form
+    })
 
 
 def login_user(request):
     if request.method == 'POST':
-        username = request.POST['username']
-        password = request.POST['password']
-        user = authenticate(request, username=username, password=password)
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
+
+        user = authenticate(
+            request,
+            username=username,
+            password=password
+        )
+
         if user is not None:
             login(request, user)
             return redirect('home')
-        else:
-            return render(request, 'accounts/login.html', {
-                'error': 'Invalid username or password'
-            })
+
+        return render(request, 'accounts/login.html', {
+            'error': 'Invalid username or password'
+        })
 
     return render(request, 'accounts/login.html')
 
-   
-@login_required(login_url='login')
-def home(request):
-    return render(request, 'home.html')
+
+@require_POST
 def logout_user(request):
     logout(request)
     return redirect('login')
-    
+
+
 @login_required(login_url='login')
 def edit_profile(request):
 
-    profile = request.user.profile
+    profile, created = Profile.objects.get_or_create(
+        user=request.user,
+        defaults={'channel_name': request.user.username}
+    )
 
     if request.method == 'POST':
-
-        form = ProfileUpdateForm(request.POST,request.FILES,instance=profile)
+        form = ProfileUpdateForm(
+            request.POST,
+            request.FILES,
+            instance=profile
+        )
 
         if form.is_valid():
             form.save()
-            return redirect('profile',username=request.user.username)
+
+            return redirect(
+                'profile',
+                username=request.user.username
+            )
 
     else:
         form = ProfileUpdateForm(instance=profile)
 
-    return render(request,'profiles/edit_profile.html',{'form': form})
+    return render(
+        request,
+        'profiles/edit_profile.html',
+        {'form': form}
+    )
+
 
 def profile(request, username):
 
-    user = get_object_or_404(User, username=username)
-
-    profile, created = Profile.objects.get_or_create(
-        user=user,
-        defaults={'channel_name': user.username}
+    channel_user = get_object_or_404(
+        User,
+        username=username
     )
 
-    videos = user.videos.all().order_by('-uploaded_at')
+    profile, created = Profile.objects.get_or_create(
+        user=channel_user,
+        defaults={'channel_name': channel_user.username}
+    )
+
+    query = request.GET.get('q', '').strip()
+    videos = channel_user.videos.all().order_by('-uploaded_at')
+    video_count = videos.count()
+
+    if query:
+        videos = videos.filter(title__icontains=query)
 
     is_subscribed = False
 
     if request.user.is_authenticated:
         is_subscribed = Subscription.objects.filter(
             subscriber=request.user,
-            channel=user
+            channel=channel_user
         ).exists()
 
     subscriber_count = Subscription.objects.filter(
-        channel=user
+        channel=channel_user
     ).count()
 
     return render(
@@ -94,10 +133,13 @@ def profile(request, username):
         {
             'profile': profile,
             'videos': videos,
+            'video_count': video_count,
+            'query': query,
             'is_subscribed': is_subscribed,
             'subscriber_count': subscriber_count
         }
     )
+
 
 @login_required(login_url='login')
 @require_POST
@@ -111,12 +153,20 @@ def subscribe(request, username):
     if request.user == channel:
         return redirect('profile', username=username)
 
-    Subscription.objects.get_or_create(
+    subscription, created = Subscription.objects.get_or_create(
         subscriber=request.user,
         channel=channel
     )
 
+    if created:
+        Notification.objects.create(
+            recipient=channel,
+            actor=request.user,
+            message=f'{request.user.username} subscribed to your channel.'
+        )
+
     return redirect('profile', username=username)
+
 
 @login_required(login_url='login')
 @require_POST
@@ -133,3 +183,39 @@ def unsubscribe(request, username):
     ).delete()
 
     return redirect('profile', username=username)
+
+
+@login_required(login_url='login')
+def my_subscriptions(request):
+
+    subscriptions = Subscription.objects.filter(
+        subscriber=request.user
+    ).select_related(
+        'channel'
+    ).order_by('-subscribed_at')
+
+    return render(
+        request,
+        'profiles/subscription.html',
+        {
+            'subscriptions': subscriptions
+        }
+    )
+
+
+@login_required(login_url='login')
+def my_subscribers(request):
+
+    subscribers = Subscription.objects.filter(
+        channel=request.user
+    ).select_related(
+        'subscriber'
+    ).order_by('-subscribed_at')
+
+    return render(
+        request,
+        'profiles/subscribers.html',
+        {
+            'subscribers': subscribers
+        }
+    )
