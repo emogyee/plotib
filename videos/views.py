@@ -1,7 +1,9 @@
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Q, F
+from django.views.decorators.http import require_POST
 
 from .forms import VideoUploadForm
 from .models import Video
@@ -57,6 +59,29 @@ def upload_video(request):
     return render(request, 'videos/upload.html', {
         'form': form
     })
+
+
+@login_required(login_url='login')
+@require_POST
+def delete_video(request, video_id):
+    video = get_object_or_404(
+        Video,
+        id=video_id,
+        uploaded_by=request.user
+    )
+    uploaded_files = (video.video_file, video.thumbnail)
+
+    with transaction.atomic():
+        video.delete()
+
+        def delete_files():
+            for uploaded_file in uploaded_files:
+                if uploaded_file.name:
+                    uploaded_file.delete(save=False)
+
+        transaction.on_commit(delete_files)
+
+    return redirect('profile', username=request.user.username)
 
 
 def watch_video(request, video_id):

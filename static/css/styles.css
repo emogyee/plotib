@@ -274,6 +274,35 @@ body {
     color: #222;
 }
 
+.video-delete-form {
+    margin: 10px 0 0;
+}
+
+.video-delete-button {
+    min-height: 34px;
+    padding: 6px 12px;
+    border: 1px solid #e4b7b3;
+    border-radius: 7px;
+    background: #fff;
+    color: #a1261d;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.video-delete-button:hover {
+    border-color: #cf8a83;
+    background: #fff3f2;
+}
+
+.watch-delete-form {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+}
+
 .watch-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(290px, 360px);

@@ -36,6 +36,18 @@
                 <span class="watch-category">{{ video.category }}</span>
             </div>
 
+            {% if user.is_authenticated and user == video.uploaded_by %}
+                <form class="video-delete-form watch-delete-form"
+                      method="POST"
+                      action="{% url 'delete_video' video.id %}"
+                      onsubmit="return confirm('Delete this video permanently?')">
+                    {% csrf_token %}
+                    <button class="video-delete-button" type="submit">
+                        Delete video
+                    </button>
+                </form>
+            {% endif %}
+
             <div class="watch-description">
                 <h2>Description</h2>
                 <p>{{ video.description }}</p>
