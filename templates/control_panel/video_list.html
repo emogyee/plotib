@@ -12,6 +12,11 @@
             </p>
             <h2>{% if active_nav == 'video_moderation' %}Review uploaded videos{% else %}Manage all videos{% endif %}</h2>
         </div>
+        {% if active_nav == 'all_videos' %}
+            <a class="admin-button" href="{% url 'control_panel:youtube_video_add' %}">
+                Add YouTube video
+            </a>
+        {% endif %}
     </div>
 
     <form method="get" class="filter-form">
@@ -55,8 +60,8 @@
                     <tr>
                         <td>
                             <div class="video-table-title">
-                                {% if video.thumbnail %}
-                                    <img src="{{ video.thumbnail.url }}" alt="">
+                                {% if video.thumbnail_url %}
+                                    <img src="{{ video.thumbnail_url }}" alt="">
                                 {% else %}
                                     <span class="video-placeholder">▶</span>
                                 {% endif %}

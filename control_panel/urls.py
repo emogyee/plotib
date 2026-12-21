@@ -9,6 +9,12 @@ urlpatterns = [
     path('', views.dashboard, name='dashboard'),
     path('moderation/', views.video_moderation, name='video_moderation'),
     path('videos/', views.all_videos, name='all_videos'),
+    path('videos/youtube/add/', views.edit_youtube_video, name='youtube_video_add'),
+    path(
+        'videos/<int:video_id>/youtube/edit/',
+        views.edit_youtube_video,
+        name='youtube_video_edit',
+    ),
     path('videos/<int:video_id>/', views.video_detail, name='video_detail'),
     path(
         'videos/<int:video_id>/status/',

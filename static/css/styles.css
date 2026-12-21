@@ -714,6 +714,37 @@ body {
     object-fit: contain;
 }
 
+.video-player iframe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    background: #000;
+}
+
+.youtube-embed-note {
+    margin: 8px 0 0;
+    color: #64736d;
+    font-size: 13px;
+}
+
+.youtube-embed-note a {
+    color: #173a32;
+    font-weight: 700;
+}
+
+.video-source-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 9px;
+    border: 1px solid rgba(23, 58, 50, 0.18);
+    border-radius: 999px;
+    background: #edf3ef;
+    color: #173a32;
+    font-size: 12px;
+    font-weight: 700;
+}
+
 .video-unavailable {
     display: grid;
     min-height: 240px;

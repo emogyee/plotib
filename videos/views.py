@@ -17,12 +17,10 @@ def home(request):
     category = request.GET.get('category', '').strip()
     categories = Category.objects.filter(is_active=True)
 
-    videos = Video.objects.filter(
-        status=Video.STATUS_APPROVED
-    ).select_related(
+    videos = Video.objects.publicly_visible().select_related(
         'uploaded_by',
         'category',
-    ).order_by('-uploaded_at')
+    ).order_by('-is_featured', '-uploaded_at')
 
     if query:
         videos = videos.filter(
@@ -77,6 +75,7 @@ def delete_video(request, video_id):
         id=video_id,
         uploaded_by=request.user
     )
+    is_youtube = video.is_youtube
     uploaded_files = (video.video_file, video.thumbnail)
 
     with transaction.atomic():
@@ -89,18 +88,24 @@ def delete_video(request, video_id):
 
         transaction.on_commit(delete_files)
 
+    if is_youtube:
+        messages.success(
+            request,
+            'YouTube listing removed from Plotib. The original video was not affected.',
+        )
     return redirect('profile', username=request.user.username)
 
 
 def watch_video(request, video_id):
-    visible_videos = Video.objects.all()
-    if request.user.is_authenticated:
-        visible_videos = visible_videos.filter(
-            Q(status=Video.STATUS_APPROVED) |
+    if request.user.is_authenticated and request.user.is_superuser:
+        visible_videos = Video.objects.all()
+    elif request.user.is_authenticated:
+        visible_videos = Video.objects.filter(
+            Q(status=Video.STATUS_APPROVED, is_listed=True) |
             Q(uploaded_by=request.user)
         )
     else:
-        visible_videos = visible_videos.filter(status=Video.STATUS_APPROVED)
+        visible_videos = Video.objects.publicly_visible()
 
     video = get_object_or_404(
         visible_videos.select_related(
@@ -126,15 +131,14 @@ def watch_video(request, video_id):
 
         video.refresh_from_db(fields=['views'])
 
-    recommended_videos = Video.objects.filter(
-        status=Video.STATUS_APPROVED,
+    recommended_videos = Video.objects.publicly_visible().filter(
         category=video.category
     ).exclude(
         id=video.id
     ).select_related(
         'uploaded_by',
         'category',
-    ).order_by('-views')[:10]
+    ).order_by('-is_featured', '-views')[:10]
 
     playlists = []
 
@@ -175,6 +179,7 @@ def report_video(request, video_id):
         Video,
         id=video_id,
         status=Video.STATUS_APPROVED,
+        is_listed=True,
     )
     if request.user == video.uploaded_by:
         return HttpResponseForbidden('You cannot report your own video.')

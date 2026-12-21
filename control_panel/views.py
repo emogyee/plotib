@@ -14,6 +14,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from accounts.models import Profile
 from social.models import Comment
+from videos.forms import YouTubeVideoForm
 from videos.models import Category, Video, VideoReport
 
 from .forms import CategoryForm
@@ -136,6 +137,40 @@ def video_detail(request, video_id):
 
 
 @superuser_required
+@require_http_methods(['GET', 'POST'])
+def edit_youtube_video(request, video_id=None):
+    if video_id is None:
+        video = Video()
+    else:
+        video = get_object_or_404(
+            Video,
+            id=video_id,
+            source=Video.SOURCE_YOUTUBE,
+        )
+
+    if request.method == 'POST':
+        form = YouTubeVideoForm(request.POST, instance=video)
+        if form.is_valid():
+            video = form.save(commit=False)
+            if not video.pk:
+                video.uploaded_by = request.user
+                video.status = Video.STATUS_APPROVED
+                video.moderated_by = request.user
+                video.moderated_at = timezone.now()
+            video.save()
+            messages.success(request, 'YouTube video details saved.')
+            return redirect('control_panel:video_detail', video_id=video.id)
+    else:
+        form = YouTubeVideoForm(instance=video)
+
+    return render(request, 'control_panel/youtube_video_form.html', {
+        'active_nav': 'all_videos',
+        'form': form,
+        'video': video,
+    })
+
+
+@superuser_required
 @require_POST
 def update_video_status(request, video_id):
     video = get_object_or_404(Video, id=video_id)
@@ -155,13 +190,18 @@ def update_video_status(request, video_id):
     video.moderation_reason = reason
     video.moderated_by = request.user
     video.moderated_at = timezone.now()
-    video.save(update_fields=[
+    update_fields = [
         'status',
         'moderation_reason',
         'moderated_by',
         'moderated_at',
         'updated_at',
-    ])
+    ]
+    if 'listing_controls' in request.POST:
+        video.is_featured = request.POST.get('is_featured') == 'on'
+        video.is_listed = request.POST.get('is_listed') == 'on'
+        update_fields.extend(['is_featured', 'is_listed'])
+    video.save(update_fields=update_fields)
     messages.success(request, f'Video status updated to {video.get_status_display()}.')
     return redirect('control_panel:video_detail', video_id=video.id)
 
@@ -170,6 +210,7 @@ def update_video_status(request, video_id):
 @require_POST
 def delete_video(request, video_id):
     video = get_object_or_404(Video, id=video_id)
+    is_youtube = video.is_youtube
     file_refs = [
         (uploaded_file.storage, uploaded_file.name)
         for uploaded_file in (video.video_file, video.thumbnail)
@@ -185,7 +226,13 @@ def delete_video(request, video_id):
 
         transaction.on_commit(delete_files)
 
-    messages.success(request, 'Video and its uploaded files were deleted.')
+    if is_youtube:
+        messages.success(
+            request,
+            'YouTube listing removed from Plotib. The original video was not affected.',
+        )
+    else:
+        messages.success(request, 'Video and its uploaded files were deleted.')
     return redirect('control_panel:video_moderation')
 
 

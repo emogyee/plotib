@@ -66,9 +66,9 @@
 
                 <a class="video-thumbnail" href="{% url 'watch_video' video.id %}">
 
-                    {% if video.thumbnail %}
+                    {% if video.thumbnail_url %}
                         <img
-                            src="{{ video.thumbnail.url }}"
+                            src="{{ video.thumbnail_url }}"
                             alt="{{ video.title }}"
                         >
                     {% else %}

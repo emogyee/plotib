@@ -1,5 +1,6 @@
 
 from django.contrib import admin
+from .forms import VideoAdminForm
 from .models import Category, Video, VideoReport
 
 
@@ -14,14 +15,33 @@ class CategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Video)
 class VideoAdmin(admin.ModelAdmin):
-    list_display = ('title', 'uploaded_by', 'category', 'status', 'views', 'uploaded_at')
-    list_filter = ('status', 'category', 'uploaded_at')
+    form = VideoAdminForm
+    list_display = (
+        'title',
+        'uploaded_by',
+        'category',
+        'get_source_display',
+        'status',
+        'is_featured',
+        'is_listed',
+        'views',
+        'uploaded_at',
+    )
+    list_filter = (
+        'source',
+        'status',
+        'category',
+        'is_featured',
+        'is_listed',
+        'uploaded_at',
+    )
     search_fields = ('title', 'description', 'uploaded_by__username', 'category__name')
     ordering = ('-uploaded_at',)
-    list_select_related = ('uploaded_by',)
+    list_select_related = ('uploaded_by', 'category')
     readonly_fields = ('uploaded_at', 'updated_at', 'moderated_at')
     date_hierarchy = 'uploaded_at'
     list_per_page = 25
+    list_editable = ('is_featured', 'is_listed')
 
 
 @admin.register(VideoReport)

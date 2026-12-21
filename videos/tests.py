@@ -2,13 +2,15 @@ from pathlib import Path
 import tempfile
 
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import Profile
-from .forms import VideoUploadForm
+from .forms import VideoAdminForm, VideoUploadForm
 from .models import Category, Video, VideoReport
+from .youtube import extract_youtube_video_id
 from social.models import Comment, Playlist
 from social.views import add_comment
 from .views import upload_video
@@ -139,6 +141,7 @@ class VideoCategoryTests(TestCase):
 
         self.assertIn(self.active_category, form_categories)
         self.assertNotIn(self.inactive_category, form_categories)
+        self.assertTrue(VideoUploadForm().fields["video_file"].required)
 
 
 @override_settings(
@@ -348,3 +351,200 @@ class VideoModerationVisibilityTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
         self.assertFalse(Comment.objects.exists())
+
+
+class YouTubeURLTests(SimpleTestCase):
+    def test_extracts_supported_youtube_url_formats(self):
+        urls = [
+            'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            'https://youtu.be/dQw4w9WgXcQ?si=share-token',
+            'https://m.youtube.com/shorts/dQw4w9WgXcQ',
+            'https://www.youtube.com/live/dQw4w9WgXcQ',
+            'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+        ]
+
+        for url in urls:
+            with self.subTest(url=url):
+                self.assertEqual(
+                    extract_youtube_video_id(url),
+                    'dQw4w9WgXcQ',
+                )
+
+    def test_rejects_unsupported_hosts_and_invalid_video_ids(self):
+        for url in (
+            'https://example.com/watch?v=dQw4w9WgXcQ',
+            'https://www.youtube.com/watch?v=bad!video',
+            'javascript:alert(1)',
+            '',
+        ):
+            with self.subTest(url=url):
+                with self.assertRaises(ValidationError):
+                    extract_youtube_video_id(url)
+
+
+@override_settings(
+    STORAGES={
+        'default': {
+            'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+)
+class YouTubeVideoTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_superuser(
+            username='youtube-admin',
+            email='youtube-admin@example.com',
+            password='test-password',
+        )
+        self.viewer = User.objects.create_user(
+            username='youtube-viewer',
+            password='test-password',
+        )
+        Profile.objects.create(user=self.admin, channel_name='Plotib')
+        Profile.objects.create(user=self.viewer, channel_name='Viewer')
+        self.category = Category.objects.get_or_create(name='YouTube tests')[0]
+        self.video = Video.objects.create(
+            uploaded_by=self.admin,
+            title='Curated YouTube video',
+            description='Hosted on YouTube.',
+            category=self.category,
+            status=Video.STATUS_APPROVED,
+            source=Video.SOURCE_YOUTUBE,
+            youtube_video_id='dQw4w9WgXcQ',
+            is_featured=True,
+        )
+        self.hidden_video = Video.objects.create(
+            uploaded_by=self.admin,
+            title='Hidden YouTube video',
+            description='Not publicly listed.',
+            category=self.category,
+            status=Video.STATUS_APPROVED,
+            source=Video.SOURCE_YOUTUBE,
+            youtube_video_id='M7lc1UVf-VE',
+            is_listed=False,
+        )
+
+    def test_youtube_video_appears_in_search_and_uses_generated_thumbnail(self):
+        response = self.client.get(reverse('home'), {'q': 'Curated YouTube'})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context['videos']), [self.video])
+        self.assertContains(
+            response,
+            'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+        )
+
+    def test_featured_youtube_videos_are_prioritized_in_the_feed(self):
+        recent_video = Video.objects.create(
+            uploaded_by=self.admin,
+            title='Recent YouTube video',
+            description='Another public video.',
+            category=self.category,
+            status=Video.STATUS_APPROVED,
+            source=Video.SOURCE_YOUTUBE,
+            youtube_video_id='M7lc1UVf-VE',
+        )
+
+        response = self.client.get(reverse('home'))
+
+        self.assertEqual(
+            list(response.context['videos'])[:2],
+            [self.video, recent_video],
+        )
+
+    def test_watch_page_uses_privacy_enhanced_embed_and_fallback_link(self):
+        response = self.client.get(
+            reverse('watch_video', args=[self.video.id])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+        )
+        self.assertContains(
+            response,
+            'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        )
+        self.assertNotContains(response, 'download')
+
+    def test_hidden_youtube_video_is_not_public_but_admin_can_preview_it(self):
+        self.assertNotIn(
+            self.hidden_video,
+            self.client.get(reverse('home')).context['videos'],
+        )
+        self.assertEqual(
+            self.client.get(
+                reverse('watch_video', args=[self.hidden_video.id])
+            ).status_code,
+            404,
+        )
+
+        self.client.force_login(self.viewer)
+        self.assertEqual(
+            self.client.get(
+                reverse('watch_video', args=[self.hidden_video.id])
+            ).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse('add_comment', args=[self.hidden_video.id]),
+                {'text': 'This should not be posted.'},
+            ).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse('report_video', args=[self.hidden_video.id]),
+                {'reason': VideoReport.REASON_SPAM},
+            ).status_code,
+            404,
+        )
+
+        self.client.force_login(self.admin)
+        self.assertEqual(
+            self.client.get(
+                reverse('watch_video', args=[self.hidden_video.id])
+            ).status_code,
+            200,
+        )
+
+    def test_admin_can_add_youtube_url_without_uploading_video(self):
+        self.client.force_login(self.admin)
+        add_url = reverse('admin:videos_video_add')
+        form_response = self.client.get(add_url, {'source': 'youtube'})
+
+        self.assertEqual(form_response.status_code, 200)
+        self.assertContains(form_response, 'YouTube video URL')
+
+        response = self.client.post(
+            add_url,
+            {
+                'uploaded_by': self.admin.id,
+                'title': 'Added through Django admin',
+                'description': 'Curated external video.',
+                'source': Video.SOURCE_YOUTUBE,
+                'youtube_url': 'https://youtu.be/dQw4w9WgXcQ',
+                'video_file': '',
+                'thumbnail': '',
+                'category': self.category.id,
+                'status': Video.STATUS_APPROVED,
+                'moderation_reason': '',
+                'moderated_by': '',
+                'is_featured': 'on',
+                'is_listed': 'on',
+                'views': '0',
+                '_save': 'Save',
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        added_video = Video.objects.get(title='Added through Django admin')
+        self.assertEqual(added_video.youtube_video_id, 'dQw4w9WgXcQ')
+        self.assertEqual(added_video.source, Video.SOURCE_YOUTUBE)
+        self.assertFalse(added_video.video_file.name)
+        self.assertTrue(added_video.is_featured)

@@ -16,7 +16,30 @@
 
 <div class="detail-grid">
     <section class="admin-panel">
-        {% if video_file_available %}
+        {% if video.is_youtube %}
+            {% if video.youtube_embed_url %}
+                <div class="admin-video-player">
+                    <iframe
+                        src="{{ video.youtube_embed_url }}"
+                        title="{{ video.title }}"
+                        loading="lazy"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowfullscreen
+                    ></iframe>
+                </div>
+                <p class="long-text">
+                    Embedded from YouTube.
+                    <a href="{{ video.youtube_url }}" target="_blank" rel="noopener noreferrer">
+                        Open the original video
+                    </a>
+                </p>
+            {% else %}
+                <p class="empty-state">
+                    This YouTube listing has an invalid video ID. Edit the listing to restore playback.
+                </p>
+            {% endif %}
+        {% elif video_file_available %}
             <div class="admin-video-player">
                 <video controls playsinline preload="metadata">
                     <source src="{{ video.video_file.url }}">
@@ -28,10 +51,20 @@
         {% endif %}
         <div class="video-facts">
             <span><strong>Category</strong>{{ video.category.name }}</span>
+            <span><strong>Source</strong>{{ video.get_source_display }}</span>
             <span><strong>Views</strong>{{ video.views }}</span>
+            <span><strong>Featured</strong>{{ video.is_featured|yesno:"Yes,No" }}</span>
+            <span><strong>Publicly listed</strong>{{ video.is_listed|yesno:"Yes,No" }}</span>
             <span><strong>Comments</strong>{{ video.comments.count }}</span>
             <span><strong>Reports</strong>{{ video.reports.count }}</span>
         </div>
+        {% if video.is_youtube %}
+            <p>
+                <a href="{% url 'control_panel:youtube_video_edit' video.id %}">
+                    Edit YouTube details
+                </a>
+            </p>
+        {% endif %}
         <h3>Description</h3>
         <p class="long-text">{{ video.description|default:"No description provided." }}</p>
         {% if video.moderation_reason %}
@@ -59,13 +92,24 @@
             <label for="moderation-reason">Moderation reason or note</label>
             <textarea id="moderation-reason" name="reason" maxlength="2000"
                       rows="5" placeholder="Required when rejecting a video">{{ video.moderation_reason }}</textarea>
+            <input type="hidden" name="listing_controls" value="1">
+            <label class="admin-checkbox">
+                <input type="checkbox" name="is_featured" {% if video.is_featured %}checked{% endif %}>
+                Feature this video
+            </label>
+            <label class="admin-checkbox">
+                <input type="checkbox" name="is_listed" {% if video.is_listed %}checked{% endif %}>
+                Show in public listings
+            </label>
             <button class="admin-button" type="submit">Save moderation decision</button>
         </form>
         <form method="post" action="{% url 'control_panel:delete_video' video.id %}"
               class="danger-form"
-              onsubmit="return confirm('Permanently delete this video and its uploaded files?')">
+              onsubmit="return confirm('{% if video.is_youtube %}Remove this listing from Plotib? The original YouTube video will not be affected.{% else %}Permanently delete this video and its uploaded files?{% endif %}')">
             {% csrf_token %}
-            <button class="danger-button" type="submit">Delete video permanently</button>
+            <button class="danger-button" type="submit">
+                {% if video.is_youtube %}Remove YouTube listing{% else %}Delete video permanently{% endif %}
+            </button>
         </form>
     </aside>
 </div>

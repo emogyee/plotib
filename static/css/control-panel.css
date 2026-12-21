@@ -421,7 +421,9 @@ textarea {
 .filter-form select,
 .stacked-form select,
 .stacked-form textarea,
-.form-field input {
+.form-field input,
+.form-field select,
+.form-field textarea {
     width: 100%;
     min-height: 42px;
     padding: 10px 12px;
@@ -554,6 +556,28 @@ textarea {
     max-height: 65vh;
     aspect-ratio: 16 / 9;
     background: #000;
+}
+
+.admin-video-player iframe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    background: #000;
+}
+
+.stacked-form label.admin-checkbox {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+}
+
+.stacked-form .admin-checkbox input {
+    width: 18px;
+    min-height: 18px;
+    margin: 0;
+    accent-color: var(--admin-accent);
 }
 
 .video-facts {
@@ -702,6 +726,26 @@ textarea {
     margin: 12px 0;
     color: #c6d1d5;
     font-size: 13px;
+}
+
+.form-field small,
+.form-intro {
+    color: var(--admin-muted);
+    line-height: 1.5;
+}
+
+.form-field .errorlist {
+    margin: 0;
+    padding-left: 18px;
+    color: #ff9a91;
+}
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
 }
 
 .form-field input[type="checkbox"] {

@@ -28,6 +28,13 @@ superusers. It provides video moderation, user and comment management, report
 review, category editing, and read-only deployment settings. Django's `/admin/`
 remains available as a secondary backend.
 
+Superusers can add and edit YouTube listings from Control Panel > All Videos.
+Paste a supported YouTube URL; Plotib stores the validated video ID and uses
+YouTube's privacy-enhanced embed and thumbnail. Unavailable or embedding-
+restricted videos retain a link to their YouTube page. The migration preserves
+existing uploads as Plotib-hosted, publicly listed videos. YouTube media are
+never downloaded to Plotib; removing a listing does not affect the original.
+
 For custom domains, add the domain to `ALLOWED_HOSTS` and its HTTPS origin to
 `CSRF_TRUSTED_ORIGINS` in the Render environment. Configure `EMAIL_HOST`,
 `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and `EMAIL_USE_TLS` if

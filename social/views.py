@@ -22,6 +22,7 @@ def add_comment(request, video_id):
         Video,
         id=video_id,
         status=Video.STATUS_APPROVED,
+        is_listed=True,
     )
     comment_text = request.POST.get('text', '').strip()
 
@@ -92,11 +93,14 @@ def playlist_detail(request, playlist_id):
     )
     if request.user.is_authenticated:
         videos = videos.filter(
-            Q(status=Video.STATUS_APPROVED) |
+            Q(status=Video.STATUS_APPROVED, is_listed=True) |
             Q(uploaded_by=request.user)
-        )
+        ).order_by('-is_featured', '-uploaded_at')
     else:
-        videos = videos.filter(status=Video.STATUS_APPROVED)
+        videos = videos.filter(
+            status=Video.STATUS_APPROVED,
+            is_listed=True,
+        ).order_by('-is_featured', '-uploaded_at')
 
     return render(request, 'playlists/detail.html', {
         'playlist': playlist,
@@ -109,7 +113,7 @@ def playlist_detail(request, playlist_id):
 def add_to_playlist(request, video_id):
     video = get_object_or_404(
         Video.objects.filter(
-            Q(status=Video.STATUS_APPROVED) |
+            Q(status=Video.STATUS_APPROVED, is_listed=True) |
             Q(uploaded_by=request.user)
         ),
         id=video_id,
@@ -139,13 +143,13 @@ def watch_video(request, video_id):
     video.views += 1
     video.save(update_fields=['views'])
 
-    recommended_videos = Video.objects.filter(
+    recommended_videos = Video.objects.publicly_visible().filter(
         category=video.category
     ).exclude(
         id=video.id
     ).select_related(
         'uploaded_by'
-    ).order_by('-views')[:10]
+    ).order_by('-is_featured', '-views')[:10]
 
     playlists = []
 

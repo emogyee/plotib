@@ -111,11 +111,16 @@ def profile(request, username):
 
     is_owner = request.user.is_authenticated and request.user == channel_user
     query = request.GET.get('q', '').strip()
-    videos = channel_user.videos.select_related(
-        'category'
-    ).order_by('-uploaded_at')
-    if not is_owner:
-        videos = videos.filter(status=Video.STATUS_APPROVED)
+    if is_owner:
+        videos = channel_user.videos.select_related(
+            'category'
+        ).order_by('-is_featured', '-uploaded_at')
+    else:
+        videos = Video.objects.publicly_visible().filter(
+            uploaded_by=channel_user,
+        ).select_related(
+            'category'
+        ).order_by('-is_featured', '-uploaded_at')
     video_count = videos.count()
 
     if query:

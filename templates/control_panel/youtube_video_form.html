@@ -1,0 +1,48 @@
+{% extends 'control_panel/base.html' %}
+
+{% block title %}{% if video.pk %}Edit{% else %}Add{% endif %} YouTube video | Plotib{% endblock %}
+{% block page_heading %}{% if video.pk %}Edit YouTube video{% else %}Add YouTube video{% endif %}{% endblock %}
+
+{% block content %}
+<section class="admin-panel form-panel">
+    <a class="back-link" href="{% url 'control_panel:all_videos' %}">Back to all videos</a>
+    <p class="admin-eyebrow">YOUTUBE EMBED</p>
+    <h2>{% if video.pk %}Update the listing{% else %}Curate a YouTube video{% endif %}</h2>
+    <p class="form-intro">
+        Plotib stores the video ID and embeds YouTube's official player. The thumbnail is loaded
+        from YouTube; no video file or iframe HTML is accepted.
+    </p>
+
+    <form method="post" class="stacked-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="field-errors">{{ form.non_field_errors }}</div>
+        {% endif %}
+        {% for field in form %}
+            {% if field.field.widget.input_type == 'checkbox' %}
+                <label class="admin-checkbox" for="{{ field.id_for_label }}">
+                    {{ field }}
+                    <span>{{ field.label }}</span>
+                </label>
+            {% else %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <small>{{ field.help_text }}</small>
+                    {% endif %}
+                    {% if field.errors %}
+                        <div class="field-errors">{{ field.errors }}</div>
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+        <div class="form-actions">
+            <button class="admin-button" type="submit">
+                {% if video.pk %}Save changes{% else %}Add YouTube video{% endif %}
+            </button>
+            <a class="secondary-button" href="{% url 'control_panel:all_videos' %}">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

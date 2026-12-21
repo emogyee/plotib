@@ -89,6 +89,7 @@ class ControlPanelTests(TestCase):
             reverse('control_panel:dashboard'),
             reverse('control_panel:video_moderation'),
             reverse('control_panel:all_videos'),
+            reverse('control_panel:youtube_video_add'),
             reverse('control_panel:video_detail', args=[self.video.id]),
             reverse('control_panel:users'),
             reverse('control_panel:user_detail', args=[self.user.id]),
@@ -167,6 +168,118 @@ class ControlPanelTests(TestCase):
             'Does not meet the content rules.',
         )
         self.assertEqual(self.video.moderated_by, self.admin)
+
+    def test_superuser_can_feature_and_hide_a_video(self):
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            reverse(
+                'control_panel:update_video_status',
+                args=[self.video.id],
+            ),
+            {
+                'status': Video.STATUS_APPROVED,
+                'listing_controls': '1',
+                'is_featured': 'on',
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.video.refresh_from_db()
+        self.assertTrue(self.video.is_featured)
+        self.assertFalse(self.video.is_listed)
+
+    def test_superuser_can_add_and_edit_youtube_listings(self):
+        self.client.force_login(self.admin)
+        add_url = reverse('control_panel:youtube_video_add')
+        response = self.client.post(
+            add_url,
+            {
+                'title': 'Curated YouTube video',
+                'description': 'A video embedded from YouTube.',
+                'category': self.category.id,
+                'youtube_url': 'https://youtu.be/dQw4w9WgXcQ',
+                'is_featured': 'on',
+                'is_listed': 'on',
+            },
+        )
+
+        video = Video.objects.get(title='Curated YouTube video')
+        self.assertRedirects(
+            response,
+            reverse('control_panel:video_detail', args=[video.id]),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(video.uploaded_by, self.admin)
+        self.assertEqual(video.source, Video.SOURCE_YOUTUBE)
+        self.assertEqual(video.youtube_video_id, 'dQw4w9WgXcQ')
+        self.assertEqual(video.status, Video.STATUS_APPROVED)
+        self.assertTrue(video.is_featured)
+        self.assertTrue(video.is_listed)
+        self.assertFalse(video.video_file.name)
+
+        edit_url = reverse(
+            'control_panel:youtube_video_edit',
+            args=[video.id],
+        )
+        edit_response = self.client.post(
+            edit_url,
+            {
+                'title': 'Updated YouTube video',
+                'description': 'Updated description.',
+                'category': self.category.id,
+                'youtube_url': 'https://www.youtube.com/shorts/M7lc1UVf-VE',
+                'is_listed': 'on',
+            },
+        )
+
+        self.assertEqual(edit_response.status_code, 302)
+        video.refresh_from_db()
+        self.assertEqual(video.title, 'Updated YouTube video')
+        self.assertEqual(video.youtube_video_id, 'M7lc1UVf-VE')
+        self.assertFalse(video.is_featured)
+
+    def test_youtube_form_rejects_non_youtube_urls(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            reverse('control_panel:youtube_video_add'),
+            {
+                'title': 'Invalid source',
+                'description': 'This should not be saved.',
+                'category': self.category.id,
+                'youtube_url': 'https://example.com/watch?v=dQw4w9WgXcQ',
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'supported YouTube video URL')
+        self.assertFalse(Video.objects.filter(title='Invalid source').exists())
+
+    def test_removing_youtube_video_removes_only_the_plotib_listing(self):
+        youtube_video = Video.objects.create(
+            uploaded_by=self.admin,
+            title='External video',
+            description='Hosted by YouTube.',
+            category=self.category,
+            status=Video.STATUS_APPROVED,
+            source=Video.SOURCE_YOUTUBE,
+            youtube_video_id='dQw4w9WgXcQ',
+        )
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            reverse(
+                'control_panel:delete_video',
+                args=[youtube_video.id],
+            ),
+            follow=True,
+        )
+
+        self.assertFalse(Video.objects.filter(id=youtube_video.id).exists())
+        self.assertContains(
+            response,
+            'The original video was not affected.',
+        )
 
     def test_moderation_actions_require_post(self):
         self.client.force_login(self.admin)

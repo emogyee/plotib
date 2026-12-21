@@ -78,8 +78,8 @@
             {% for video in videos %}
                 <div class="video-card">
                     <a class="video-thumbnail" href="{% url 'watch_video' video.id %}">
-                        {% if video.thumbnail %}
-                            <img src="{{ video.thumbnail.url }}" alt="{{ video.title }}">
+                        {% if video.thumbnail_url %}
+                            <img src="{{ video.thumbnail_url }}" alt="{{ video.title }}">
                         {% else %}
                             <div class="no-thumbnail">
                                 No thumbnail available

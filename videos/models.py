@@ -1,6 +1,9 @@
 
 from django.db import models
 from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+
+from .youtube import is_valid_youtube_video_id
 
 
 class Category(models.Model):
@@ -16,7 +19,22 @@ class Category(models.Model):
         return self.name
 
 
+class VideoQuerySet(models.QuerySet):
+    def publicly_visible(self):
+        return self.filter(
+            status=Video.STATUS_APPROVED,
+            is_listed=True,
+        )
+
+
 class Video(models.Model):
+    SOURCE_UPLOAD = 'upload'
+    SOURCE_YOUTUBE = 'youtube'
+    SOURCE_CHOICES = [
+        (SOURCE_UPLOAD, 'Plotib upload'),
+        (SOURCE_YOUTUBE, 'YouTube embed'),
+    ]
+
     STATUS_PENDING = 'pending'
     STATUS_APPROVED = 'approved'
     STATUS_REJECTED = 'rejected'
@@ -26,10 +44,18 @@ class Video(models.Model):
         (STATUS_REJECTED, 'Rejected'),
     ]
 
+    objects = VideoQuerySet.as_manager()
+
     uploaded_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='videos')
     title = models.CharField(max_length=200)
     description = models.TextField()
-    video_file = models.FileField(upload_to='videos/')
+    source = models.CharField(
+        max_length=10,
+        choices=SOURCE_CHOICES,
+        default=SOURCE_UPLOAD,
+    )
+    youtube_video_id = models.CharField(max_length=11, blank=True)
+    video_file = models.FileField(upload_to='videos/', blank=True)
     thumbnail = models.ImageField(upload_to='thumbnails/', blank=True, null=True)
     category = models.ForeignKey(
         Category,
@@ -43,6 +69,8 @@ class Video(models.Model):
         db_index=True,
     )
     moderation_reason = models.TextField(blank=True)
+    is_featured = models.BooleanField(default=False)
+    is_listed = models.BooleanField(default=True)
     moderated_by = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
@@ -65,6 +93,54 @@ class Video(models.Model):
 
     def __str__(self):
         return self.title
+
+    def clean(self):
+        super().clean()
+
+        if self.source == self.SOURCE_YOUTUBE:
+            if not is_valid_youtube_video_id(self.youtube_video_id):
+                raise ValidationError('Enter a valid YouTube video ID.')
+            if self.video_file:
+                raise ValidationError({
+                    'video_file': 'YouTube videos must use the official embed.',
+                })
+            if self.thumbnail:
+                raise ValidationError({
+                    'thumbnail': 'YouTube thumbnails are generated from the video ID.',
+                })
+        elif self.source == self.SOURCE_UPLOAD:
+            if self.youtube_video_id:
+                raise ValidationError(
+                    'Only YouTube videos may have a YouTube video ID.'
+                )
+            if not self.video_file:
+                raise ValidationError({
+                    'video_file': 'Upload a video file for Plotib-hosted videos.',
+                })
+
+    @property
+    def is_youtube(self):
+        return self.source == self.SOURCE_YOUTUBE
+
+    @property
+    def youtube_url(self):
+        if self.is_youtube and is_valid_youtube_video_id(self.youtube_video_id):
+            return f'https://www.youtube.com/watch?v={self.youtube_video_id}'
+        return ''
+
+    @property
+    def youtube_embed_url(self):
+        if self.is_youtube and is_valid_youtube_video_id(self.youtube_video_id):
+            return f'https://www.youtube-nocookie.com/embed/{self.youtube_video_id}'
+        return ''
+
+    @property
+    def thumbnail_url(self):
+        if self.is_youtube and is_valid_youtube_video_id(self.youtube_video_id):
+            return f'https://i.ytimg.com/vi/{self.youtube_video_id}/hqdefault.jpg'
+        if self.thumbnail:
+            return self.thumbnail.url
+        return ''
 
 
 class VideoReport(models.Model):
