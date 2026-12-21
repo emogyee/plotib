@@ -1,0 +1,32 @@
+# Deploying Plotib on Render
+
+The root `render.yaml` defines a Django web service, a PostgreSQL database, and a
+persistent disk for uploaded videos and images. Apply it as a Render Blueprint
+from the repository.
+
+The configuration uses paid Render plans: a `0.5c-512mb` web service, a
+`0.1c-256mb` Postgres database, and a 10 GB persistent disk. Check Render's
+current pricing before applying the Blueprint. The disk keeps uploads between
+deploys, but requires a single web-service instance and disables zero-downtime
+deploys.
+
+Render generates `SECRET_KEY` and injects `DATABASE_URL`. The service mounts the
+disk at `/var/data` and stores uploads in `/var/data/media`. Django collects
+static files during each build and runs migrations in the pre-deploy step.
+The new Postgres database starts empty; local SQLite records and existing
+uploads are not automatically imported.
+
+After the first successful deploy, create an administrator from the Render
+service Shell:
+
+```shell
+python manage.py createsuperuser
+```
+
+For custom domains, add the domain to `ALLOWED_HOSTS` and its HTTPS origin to
+`CSRF_TRUSTED_ORIGINS` in the Render environment. Configure `EMAIL_HOST`,
+`EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and `EMAIL_USE_TLS` if
+the app starts sending email.
+
+The attached disk is local to one service instance; use object storage instead
+if the app needs multiple instances or CDN-backed media delivery.

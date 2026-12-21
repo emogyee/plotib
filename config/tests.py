@@ -1,0 +1,50 @@
+from pathlib import Path
+import tempfile
+
+from django.test import SimpleTestCase, override_settings
+
+
+class MediaServingTests(SimpleTestCase):
+    def setUp(self):
+        self.temporary_media = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary_media.cleanup)
+        self.settings_override = override_settings(
+            MEDIA_ROOT=self.temporary_media.name
+        )
+        self.settings_override.enable()
+        self.addCleanup(self.settings_override.disable)
+
+        self.media_file = Path(self.temporary_media.name) / "sample.mp4"
+        self.media_file.write_bytes(b"0123456789")
+
+    def test_serves_media_file(self):
+        response = self.client.get("/media/sample.mp4")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Length"], "10")
+        self.assertEqual(b"".join(response.streaming_content), b"0123456789")
+
+    def test_serves_requested_byte_range(self):
+        response = self.client.get(
+            "/media/sample.mp4",
+            HTTP_RANGE="bytes=2-5",
+        )
+
+        self.assertEqual(response.status_code, 206)
+        self.assertEqual(response["Content-Range"], "bytes 2-5/10")
+        self.assertEqual(response["Content-Length"], "4")
+        self.assertEqual(b"".join(response.streaming_content), b"2345")
+
+    def test_rejects_unsatisfiable_range(self):
+        response = self.client.get(
+            "/media/sample.mp4",
+            HTTP_RANGE="bytes=20-30",
+        )
+
+        self.assertEqual(response.status_code, 416)
+        self.assertEqual(response["Content-Range"], "bytes */10")
+
+    def test_rejects_paths_outside_media_root(self):
+        response = self.client.get("/media/../outside.txt")
+
+        self.assertEqual(response.status_code, 404)
