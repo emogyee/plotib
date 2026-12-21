@@ -308,6 +308,80 @@ body {
     fill: #e2eeea;
 }
 
+.error-page {
+    display: grid;
+    min-height: 58vh;
+    place-items: center;
+    padding: 8px 0 32px;
+}
+
+.error-page-card {
+    position: relative;
+    overflow: hidden;
+    width: min(100%, 720px);
+    padding: clamp(36px, 7vw, 68px) 28px;
+    border: 1px solid rgba(215, 189, 104, 0.4);
+    border-radius: 22px;
+    background:
+        radial-gradient(circle at 85% 18%, rgba(215, 189, 104, 0.18), transparent 30%),
+        linear-gradient(130deg, rgba(7, 22, 25, 0.96), rgba(17, 45, 38, 0.94));
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+    color: #f5f7f8;
+    text-align: center;
+}
+
+.error-page-code {
+    margin: 0 0 15px;
+    color: #e4ce83;
+    font-size: clamp(76px, 16vw, 132px);
+    font-weight: 900;
+    letter-spacing: -0.08em;
+    line-height: 0.85;
+}
+
+.error-page-eyebrow {
+    margin: 0 0 12px;
+    color: #b7d4d1;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.error-page-card h1 {
+    margin: 0;
+    color: #f5f7f8;
+    font-size: clamp(25px, 4vw, 36px);
+    line-height: 1.2;
+}
+
+.error-page-description {
+    max-width: 480px;
+    margin: 14px auto 24px;
+    color: #d0dddf;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+.error-page-link {
+    display: inline-flex;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 20px;
+    border-radius: 8px;
+    background: #e2eeea;
+    color: #10272a;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.error-page-link:hover {
+    background: #fff;
+    transform: translateY(-1px);
+}
+
 .home-section-title {
     display: flex;
     align-items: center;
@@ -1759,6 +1833,19 @@ body.sidebar-open {
 @media (max-width: 700px) {
     .main-content {
         padding: 18px 12px;
+    }
+
+    .error-page {
+        min-height: 52vh;
+    }
+
+    .error-page-card {
+        padding: 38px 22px;
+        border-radius: 16px;
+    }
+
+    .error-page-description {
+        font-size: 15px;
     }
 
     .home-welcome {

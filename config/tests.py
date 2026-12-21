@@ -48,3 +48,14 @@ class MediaServingTests(SimpleTestCase):
         response = self.client.get("/media/../outside.txt")
 
         self.assertEqual(response.status_code, 404)
+
+
+@override_settings(DEBUG=False)
+class NotFoundPageTests(SimpleTestCase):
+    def test_unknown_url_returns_the_branded_404_page(self):
+        response = self.client.get("/this-page-does-not-exist/")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateUsed(response, "404.html")
+        self.assertContains(response, "We couldn't find that page.", status_code=404)
+        self.assertContains(response, "Return to Plotib", status_code=404)

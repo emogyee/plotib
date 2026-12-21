@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Page not found | Plotib{% endblock %}
+
+{% block content %}
+    <section class="error-page" aria-labelledby="error-title">
+        <div class="error-page-card">
+            <p class="error-page-code" aria-label="Error 404">404</p>
+            <p class="error-page-eyebrow">Page not found</p>
+            <h1 id="error-title">We couldn't find that page.</h1>
+            <p class="error-page-description">
+                The link may be incorrect, or the page may have moved.
+            </p>
+            <a class="error-page-link" href="{% url 'home' %}">Return to Plotib</a>
+        </div>
+    </section>
+{% endblock %}
