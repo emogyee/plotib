@@ -80,6 +80,30 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'request': {
+            'format': '{levelname} {asctime} {name}: {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'request_console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'request',
+        },
+    },
+    'loggers': {
+        'django.request': {
+            'handlers': ['request_console'],
+            'level': 'ERROR',
+            'propagate': False,
+        },
+    },
+}
+
 
 ROOT_URLCONF = 'config.urls'
 

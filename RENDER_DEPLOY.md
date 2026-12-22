@@ -79,6 +79,13 @@ Free plan only if compatible with the service's current resources, and set
 are verified; this code ignores them and always uses SQLite and
 `BASE_DIR / "media"`.
 
+For an existing manually configured service, the Dashboard's Build Command is
+authoritative until changed there. It must be `bash build.sh`; a command that
+only runs `pip install -r requirements.txt` skips both static collection and
+migrations. Confirm the deploy logs show `static files copied` and either
+`No migrations to apply` or the expected migrations before relying on the
+deployment.
+
 The root `render.yaml` now describes only a Free web service. Do not sync it as
 a Blueprint until Render's proposed changes have been reviewed: removing
 database and disk definitions from a Blueprint can affect resources managed
