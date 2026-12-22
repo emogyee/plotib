@@ -65,6 +65,33 @@ class RenderMediaConfigurationTests(SimpleTestCase):
 
         _validate_render_media_root(disk_root / 'media', disk_root)
 
+    def test_accepts_mountpoint_reported_in_linux_mountinfo(self):
+        disk_root = Path(tempfile.gettempdir()) / 'render-disk'
+        mountinfo = (
+            f'36 25 0:30 / {disk_root.resolve()} rw,relatime '
+            '- ext4 /dev/vdb rw'
+        )
+
+        with (
+            patch('config.settings.Path.is_mount', return_value=False),
+            patch('config.settings.Path.read_text', return_value=mountinfo),
+        ):
+            _validate_render_media_root(disk_root / 'media', disk_root)
+
+    def test_accepts_escaped_mountpoint_reported_in_linux_mountinfo(self):
+        disk_root = Path(tempfile.gettempdir()) / 'render disk'
+        mountpoint = str(disk_root.resolve()).replace(' ', r'\040')
+        mountinfo = (
+            f'36 25 0:30 / {mountpoint} rw,relatime '
+            '- ext4 /dev/vdb rw'
+        )
+
+        with (
+            patch('config.settings.Path.is_mount', return_value=False),
+            patch('config.settings.Path.read_text', return_value=mountinfo),
+        ):
+            _validate_render_media_root(disk_root / 'media', disk_root)
+
     @patch('config.settings.Path.is_mount', return_value=True)
     def test_rejects_media_root_outside_persistent_disk(self, is_mount):
         disk_root = Path(tempfile.gettempdir()) / 'render-disk'

@@ -8,8 +8,42 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _mountinfo_contains_mountpoint(mountinfo, path):
+    expected_mountpoint = os.path.normpath(os.path.abspath(os.fspath(path)))
+    for line in mountinfo.splitlines():
+        fields = line.split()
+        if len(fields) < 5:
+            continue
+
+        mountpoint = (
+            fields[4]
+            .replace(r'\040', ' ')
+            .replace(r'\011', '\t')
+            .replace(r'\012', '\n')
+            .replace(r'\134', '\\')
+        )
+        if os.path.normpath(mountpoint) == expected_mountpoint:
+            return True
+    return False
+
+
+def _is_mountpoint(path):
+    try:
+        if path.is_mount():
+            return True
+    except OSError:
+        pass
+
+    try:
+        mountinfo = Path('/proc/self/mountinfo').read_text(encoding='utf-8')
+    except OSError:
+        return False
+
+    return _mountinfo_contains_mountpoint(mountinfo, path)
+
+
 def _validate_render_media_root(media_root, render_media_mount):
-    if not render_media_mount.is_mount():
+    if not _is_mountpoint(render_media_mount):
         raise ImproperlyConfigured(
             "Render's persistent media disk must be mounted at /var/data."
         )
@@ -192,7 +226,12 @@ STORAGES = {
 }
 # Media files
 MEDIA_URL = '/media/'
-MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", str(BASE_DIR / "media")))
+DEFAULT_MEDIA_ROOT = (
+    Path('/var/data/media')
+    if RENDER_EXTERNAL_HOSTNAME
+    else BASE_DIR / 'media'
+)
+MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", str(DEFAULT_MEDIA_ROOT)))
 
 if RENDER_EXTERNAL_HOSTNAME:
     render_media_mount = Path("/var/data")
