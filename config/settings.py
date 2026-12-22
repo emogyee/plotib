@@ -2,57 +2,9 @@
 from pathlib import Path
 import os
 
-import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-
-
-def _mountinfo_contains_mountpoint(mountinfo, path):
-    expected_mountpoint = os.path.normpath(os.path.abspath(os.fspath(path)))
-    for line in mountinfo.splitlines():
-        fields = line.split()
-        if len(fields) < 5:
-            continue
-
-        mountpoint = (
-            fields[4]
-            .replace(r'\040', ' ')
-            .replace(r'\011', '\t')
-            .replace(r'\012', '\n')
-            .replace(r'\134', '\\')
-        )
-        if os.path.normpath(mountpoint) == expected_mountpoint:
-            return True
-    return False
-
-
-def _is_mountpoint(path):
-    try:
-        if path.is_mount():
-            return True
-    except OSError:
-        pass
-
-    try:
-        mountinfo = Path('/proc/self/mountinfo').read_text(encoding='utf-8')
-    except OSError:
-        return False
-
-    return _mountinfo_contains_mountpoint(mountinfo, path)
-
-
-def _validate_render_media_root(media_root, render_media_mount):
-    if not _is_mountpoint(render_media_mount):
-        raise ImproperlyConfigured(
-            "Render's persistent media disk must be mounted at /var/data."
-        )
-    try:
-        Path(media_root).resolve().relative_to(render_media_mount.resolve())
-    except ValueError as error:
-        raise ImproperlyConfigured(
-            "Set MEDIA_ROOT inside Render's persistent disk at /var/data."
-        ) from error
 
 
 def _debug_enabled(debug_value, render_external_hostname):
@@ -62,16 +14,6 @@ def _debug_enabled(debug_value, render_external_hostname):
     if render_external_hostname and debug_enabled:
         raise ImproperlyConfigured("DEBUG must be false on Render.")
     return debug_enabled
-
-
-def _validate_render_database(database, render_external_hostname):
-    if (
-        render_external_hostname
-        and database["ENGINE"] != "django.db.backends.postgresql"
-    ):
-        raise ImproperlyConfigured(
-            "Render must use the persistent PostgreSQL database configured by DATABASE_URL."
-        )
 
 
 # Security
@@ -165,26 +107,12 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 
 # Database
-DATABASE_URL = os.environ.get("DATABASE_URL")
-if DATABASE_URL:
-    DATABASES = {
-        "default": dj_database_url.config(
-            conn_max_age=600,
-            conn_health_checks=True,
-            ssl_require=not DEBUG,
-        )
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
     }
-elif DEBUG and not RENDER_EXTERNAL_HOSTNAME:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
-        }
-    }
-else:
-    raise ImproperlyConfigured("Set DATABASE_URL to a persistent production database.")
-
-_validate_render_database(DATABASES["default"], RENDER_EXTERNAL_HOSTNAME)
+}
 
 
 # Password validation
@@ -226,16 +154,7 @@ STORAGES = {
 }
 # Media files
 MEDIA_URL = '/media/'
-DEFAULT_MEDIA_ROOT = (
-    Path('/var/data/media')
-    if RENDER_EXTERNAL_HOSTNAME
-    else BASE_DIR / 'media'
-)
-MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", str(DEFAULT_MEDIA_ROOT)))
-
-if RENDER_EXTERNAL_HOSTNAME:
-    render_media_mount = Path("/var/data")
-    _validate_render_media_root(MEDIA_ROOT, render_media_mount)
+MEDIA_ROOT = BASE_DIR / 'media'
 
 
 # Email

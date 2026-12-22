@@ -1,99 +1,99 @@
 # Deploying Plotib on Render
 
-The root `render.yaml` defines a Django web service, a PostgreSQL database, and a
-persistent disk for uploaded videos and images. Apply it as a Render Blueprint
-from the repository.
+Plotib can run as one Django web service with SQLite, Gunicorn, and WhiteNoise.
+The deployment uses no external database or persistent media disk:
 
-The configuration uses paid Render plans: a `0.5c-512mb` web service, a
-`0.1c-256mb` Postgres database, and a 10 GB persistent disk. Check Render's
-current pricing before applying the Blueprint. The disk keeps uploads between
-deploys, but requires a single web-service instance and disables zero-downtime
-deploys.
+- Build: `pip install -r requirements.txt && python manage.py collectstatic --no-input && python manage.py migrate`
+- Start: `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
+- Required secret: `SECRET_KEY` (set a stable generated value in Render)
+- Production setting: `DEBUG=false`
 
-The first Render Blueprint already declared the `plotib-db` PostgreSQL database
-and `plotib-media` disk mounted at `/var/data`; these resources predate the
-startup checks. Earlier local settings used SQLite and `BASE_DIR / "media"`,
-which is not durable storage on Render. The checks do not create resources:
-keep using the existing database and disk, and confirm their names before
-syncing a Blueprint that could provision replacements.
+Render provides `RENDER_EXTERNAL_HOSTNAME`; Django adds it to `ALLOWED_HOSTS`
+and `CSRF_TRUSTED_ORIGINS`. For a custom domain, add the host to `ALLOWED_HOSTS`
+and its HTTPS origin to `CSRF_TRUSTED_ORIGINS`. Email delivery is optional and
+requires the relevant `EMAIL_*` settings.
 
-The Blueprint declares a generated `SECRET_KEY` and injects `DATABASE_URL`.
-Render creates the generated key when the Blueprint is first applied or synced.
-Deploying code to an existing service does not automatically apply Blueprint
-environment-variable changes. Before deploying an existing service, verify
-that its Environment settings contain a non-empty `SECRET_KEY`. If it is
-missing, add one with Render's Generate option, or sync the Blueprint if the
-service is Blueprint-managed. Keep the key stable across deploys and never
-commit or share it; production intentionally refuses to start without it.
+## Important storage limitations
 
-The Blueprint maps `DATABASE_URL` to the `connectionString` of `plotib-db`.
-For an existing service, verify that this variable is present and points to
-the existing database. If it is missing, add it from that database's
-connection details in Render, or sync the Blueprint after confirming its
-`plotib-db` resource is the existing database. Do not point the service at a
-new empty database or use SQLite as a fallback; either can make existing user
-accounts appear to be missing.
+The database is `db.sqlite3` in the project directory, and uploads use
+`media/`. Render's free service filesystem is ephemeral. SQLite changes and
+uploaded profile pictures, thumbnails, and videos can be lost when the service
+restarts, spins down, or is redeployed. This setup cannot guarantee that user
+accounts or uploads remain available, and it is not suitable for durable
+production data.
 
-The service mounts the disk at `/var/data` and stores uploads in
-`/var/data/media`. Django collects static files during each build and runs
-migrations in the pre-deploy step. If applying the Blueprint provisions a new
-Postgres database, it starts empty; local SQLite records and existing uploads
-are not automatically imported.
+The repository currently tracks `db.sqlite3`; this file is the starting
+SQLite database in a deployment. It is not automatically populated from the
+existing Render PostgreSQL database. The database and media disk are separate:
+database exports do not contain uploaded files.
 
-On Render, `DEBUG` must be `false` and `DATABASE_URL` must reference the
-existing `plotib-db`. The app now rejects a Render configuration that enables
-debug mode or starts without a database URL rather than silently using SQLite.
+## Back up before switching from PostgreSQL
 
-## Redeploying an existing instance
-
-When updating an existing Render deployment, keep its current `plotib-db`
-database, `plotib-media` disk, and `DATABASE_URL` connection. Do not delete and
-recreate either persistent resource or point the service at a newly created
-database: a new database starts with no user accounts, and a new disk does not
-contain existing uploads. A manual deploy does not populate missing Blueprint
-variables, so confirm both `SECRET_KEY` and `DATABASE_URL` are configured
-before redeploying.
-
-Confirm the web service still mounts `plotib-media` at `/var/data` and has
-`MEDIA_ROOT=/var/data/media`. Render runs database migrations before each
-deploy; the current registration-email change uses Django's existing user
-email field and does not require a migration. New registrations must provide an
-email address, which is available in Control Panel > Users.
-
-The app now checks at startup that `/var/data` is actually mounted and
-`MEDIA_ROOT` is inside it, so it fails clearly instead of accepting uploads on
-temporary instance storage. Adding a disk does not copy files that were
-previously stored outside it. If an old media URL returns 404 after attaching
-the disk, restore that file from a backup or upload it again from the profile
-editor.
-
-After the first successful deploy, create an administrator from the Render
-service Shell:
+Before deploying the SQLite configuration, make a PostgreSQL backup from an
+environment that still has the existing `DATABASE_URL` configured:
 
 ```shell
-python manage.py createsuperuser
+pg_dump --format=custom --file=plotib-db-backup.dump "$DATABASE_URL"
 ```
 
-The custom administrator dashboard is available at `/control-panel/` to
-superusers. It provides video moderation, user and comment management, report
-review, category editing, and read-only deployment settings. Django's `/admin/`
-remains available as a secondary backend.
+For PowerShell, use:
 
-Superusers can add and edit YouTube listings from Control Panel > All Videos.
-Paste a supported YouTube URL; Plotib stores the validated video ID and uses
-YouTube's privacy-enhanced embed and thumbnail. Unavailable or embedding-
-restricted videos retain a link to their YouTube page. The migration preserves
-existing uploads as Plotib-hosted, publicly listed videos. YouTube media are
-never downloaded to Plotib; removing a listing does not affect the original.
+```powershell
+pg_dump --format=custom --file=plotib-db-backup.dump $env:DATABASE_URL
+```
 
-For custom domains, add the domain to `ALLOWED_HOSTS` and its HTTPS origin to
-`CSRF_TRUSTED_ORIGINS` in the Render environment. Configure `EMAIL_HOST`,
-`EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and `EMAIL_USE_TLS` if
-the app starts sending email.
+For a Django fixture that can be imported into a migrated SQLite database:
 
-HTTPS redirects and one-year HSTS are enabled in production. HSTS
-`includeSubDomains` and `preload` remain disabled until every subdomain of a
-custom domain is confirmed to use HTTPS.
+```shell
+python manage.py dumpdata --database default --natural-foreign --natural-primary --exclude contenttypes --exclude auth.permission --indent 2 --output plotib-data.json
+```
 
-The attached disk is local to one service instance; use object storage instead
-if the app needs multiple instances or CDN-backed media delivery.
+Run the fixture export from the old PostgreSQL-backed release or a local
+checkout configured to connect to the existing database. Keep both backup
+files private and outside the repository. Copy uploaded media separately from
+`/var/data/media` and verify the off-service copy before changing or detaching
+the existing disk. Do not delete the existing
+`plotib-db` database or `plotib-media` disk as part of this configuration
+change. A database dump can be restored to PostgreSQL; it does not by itself
+transfer records into SQLite. Importing the Django fixture is a separate,
+intentional step and is not performed automatically.
+
+For example, from the existing service Shell, archive the media on the mounted
+disk:
+
+```shell
+tar -czf /var/data/plotib-media-backup.tar.gz -C /var/data media
+```
+
+Then copy that archive off Render using the service's SSH/SCP connection and
+verify it locally. An archive still on `/var/data` is not an independent
+backup.
+
+## Configure the existing Render service
+
+Use the existing web service in the Render Dashboard rather than creating a
+second service. Set its build and start commands as listed above, select the
+Free plan only if compatible with the service's current resources, and set
+`DEBUG=false` plus a stable `SECRET_KEY`. Remove old `DATABASE_URL` and
+`MEDIA_ROOT` environment variables only after the new deployment and backups
+are verified; this code ignores them and always uses SQLite and
+`BASE_DIR / "media"`.
+
+The root `render.yaml` now describes only a Free web service. Do not sync it as
+a Blueprint until Render's proposed changes have been reviewed: removing
+database and disk definitions from a Blueprint can affect resources managed
+by that Blueprint. In particular, do not approve any action that deletes the
+existing database or disk. A service with an attached persistent disk might
+not be eligible for the Free plan. The existing database and disk may also
+continue to incur charges while they remain provisioned. Back up and verify
+the media before making any resource or plan change; this code change does not
+detach or delete either resource.
+
+The build runs migrations against the SQLite file in the deployment. Existing
+PostgreSQL records are not deleted by this change, but they will not appear in
+the SQLite-backed site unless you deliberately import a fixture. The custom
+media route remains enabled for local media playback, including byte-range
+video requests.
+
+HTTPS redirects, secure session and CSRF cookies, and HSTS remain enabled when
+`DEBUG=false`. Keep `SECRET_KEY` stable across deploys and never commit it.
