@@ -23,3 +23,9 @@ class Notification(models.Model):
 
     def __str__(self):
         return f'Notification for {self.recipient.username}'
+
+    @property
+    def message_after_actor(self):
+        if self.actor and self.message.startswith(self.actor.username):
+            return self.message[len(self.actor.username):].lstrip()
+        return self.message

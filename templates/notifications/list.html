@@ -6,59 +6,101 @@
 
 {% block content %}
 
-<h1>Your Notifications</h1>
-
-<div class="notifications-list">
-
-    {% for notification in notifications %}
-
-        <div class="notification {% if not notification.is_read %}unread{% endif %}">
-
-            {% if notification.actor %}
-                <strong>{{ notification.actor.username }}</strong>
-            {% else %}
-                <strong>Someone</strong>
-            {% endif %}
-
-            <p>{{ notification.message }}</p>
-
-            <small>
-                {{ notification.created_at|date:"M d, Y - H:i" }}
-            </small>
-{% if not notification.is_read %}
-
-    <form method="POST"
-          action="{% url 'mark_as_read' notification.id %}">
-
-        {% csrf_token %}
-
-        <button type="submit">
-            Mark as read
-        </button>
-
-    </form>
-
-{% else %}
-
-    <small>Read</small>
-
-{% endif %}
-            {% if notification.video %}
-                <p>
-                    <a href="{% url 'watch_video' notification.video.id %}">
-                        View video
-                    </a>
-                </p>
-            {% endif %}
-
+<section class="notifications-page" aria-labelledby="notifications-title">
+    <header class="notifications-heading">
+        <div>
+            <p class="notifications-eyebrow">YOUR ACTIVITY</p>
+            <h1 id="notifications-title">Notifications</h1>
+            <p>Comments and updates from your channel.</p>
         </div>
+        <span class="notifications-count">
+            {{ notifications|length }} update{{ notifications|length|pluralize }}
+        </span>
+    </header>
 
-    {% empty %}
+    <div class="notifications-list">
+        {% for notification in notifications %}
+            <article class="notification-card{% if not notification.is_read %} is-unread{% endif %}">
+                <span class="notification-card-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        {% if notification.comment %}
+                            <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-5.5a7.5 7.5 0 1 1 17-4Z"/>
+                            <path d="M8 11h.01M12 11h.01M16 11h.01"/>
+                        {% else %}
+                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                            <path d="M10 21h4"/>
+                        {% endif %}
+                    </svg>
+                </span>
 
-        <p>You don't have any notifications yet.</p>
+                <div class="notification-content">
+                    <p class="notification-message">
+                        {% if notification.actor %}
+                            <a class="notification-actor"
+                               href="{% url 'profile' notification.actor.username %}">
+                                {{ notification.actor.username }}
+                            </a>
+                            {{ notification.message_after_actor }}
+                        {% else %}
+                            {{ notification.message }}
+                        {% endif %}
+                    </p>
 
-    {% endfor %}
+                    {% if notification.comment %}
+                        <p class="notification-comment-preview">
+                            &quot;{{ notification.comment.text|truncatechars:180 }}&quot;
+                        </p>
+                    {% endif %}
 
-</div>
+                    <div class="notification-meta">
+                        <time datetime="{{ notification.created_at|date:'c' }}">
+                            {{ notification.created_at|date:"M d, Y - H:i" }}
+                        </time>
+                        {% if not notification.is_read %}
+                            <span class="notification-new">New</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="notification-actions">
+                    {% if notification.comment and notification.video %}
+                        <a class="notification-link"
+                           href="{% url 'watch_video' notification.video.id %}#comment-{{ notification.comment.id }}">
+                            View comment
+                        </a>
+                    {% elif notification.video %}
+                        <a class="notification-link"
+                           href="{% url 'watch_video' notification.video.id %}">
+                            View video
+                        </a>
+                    {% endif %}
+
+                    {% if not notification.is_read %}
+                        <form method="post"
+                              action="{% url 'mark_as_read' notification.id %}">
+                            {% csrf_token %}
+                            <button class="notification-mark-read" type="submit">
+                                Mark as read
+                            </button>
+                        </form>
+                    {% else %}
+                        <span class="notification-read-status">Read</span>
+                    {% endif %}
+                </div>
+            </article>
+        {% empty %}
+            <div class="notifications-empty">
+                <span class="notification-card-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                        <path d="M10 21h4"/>
+                    </svg>
+                </span>
+                <h2>You're all caught up</h2>
+                <p>New comments and channel activity will show up here.</p>
+            </div>
+        {% endfor %}
+    </div>
+</section>
 
 {% endblock %}

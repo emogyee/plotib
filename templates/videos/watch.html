@@ -153,10 +153,14 @@
             <h2>Comments ({{ video.comments.count }})</h2>
 
             {% for comment in video.comments.all %}
-                <article class="comment">
+                <article class="comment" id="comment-{{ comment.id }}">
                     <div class="comment-heading">
                         <div>
-                            <h3>{{ comment.user.username }}</h3>
+                            <h3>
+                                <a href="{% url 'profile' comment.user.username %}">
+                                    {{ comment.user.username }}
+                                </a>
+                            </h3>
                             <small>{{ comment.created_at|date:"M d, Y - H:i" }}</small>
                         </div>
                         {% if user.is_authenticated and user == comment.user %}
