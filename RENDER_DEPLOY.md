@@ -10,11 +10,19 @@ current pricing before applying the Blueprint. The disk keeps uploads between
 deploys, but requires a single web-service instance and disables zero-downtime
 deploys.
 
-Render generates `SECRET_KEY` and injects `DATABASE_URL`. The service mounts the
-disk at `/var/data` and stores uploads in `/var/data/media`. Django collects
-static files during each build and runs migrations in the pre-deploy step.
-The new Postgres database starts empty; local SQLite records and existing
-uploads are not automatically imported.
+The Blueprint declares a generated `SECRET_KEY` and injects `DATABASE_URL`.
+Render creates the generated key when the Blueprint is first applied or synced.
+Deploying code to an existing service does not automatically apply Blueprint
+environment-variable changes. Before deploying an existing service, verify
+that its Environment settings contain a non-empty `SECRET_KEY`. If it is
+missing, add one with Render's Generate option, or sync the Blueprint if the
+service is Blueprint-managed. Keep the key stable across deploys and never
+commit or share it; production intentionally refuses to start without it.
+
+The service mounts the disk at `/var/data` and stores uploads in
+`/var/data/media`. Django collects static files during each build and runs
+migrations in the pre-deploy step. The new Postgres database starts empty; local
+SQLite records and existing uploads are not automatically imported.
 
 On Render, `DEBUG` must be `false` and `DATABASE_URL` must reference the
 existing `plotib-db`. The app now rejects a Render configuration that enables
@@ -26,7 +34,8 @@ When updating an existing Render deployment, keep its current `plotib-db`
 database, `plotib-media` disk, and `DATABASE_URL` connection. Do not delete and
 recreate either persistent resource or point the service at a newly created
 database: a new database starts with no user accounts, and a new disk does not
-contain existing uploads.
+contain existing uploads. A manual deploy does not populate missing Blueprint
+variables, so confirm `SECRET_KEY` is configured before redeploying.
 
 Confirm the web service still mounts `plotib-media` at `/var/data` and has
 `MEDIA_ROOT=/var/data/media`. Render runs database migrations before each
