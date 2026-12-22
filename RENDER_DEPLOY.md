@@ -19,6 +19,14 @@ missing, add one with Render's Generate option, or sync the Blueprint if the
 service is Blueprint-managed. Keep the key stable across deploys and never
 commit or share it; production intentionally refuses to start without it.
 
+The Blueprint maps `DATABASE_URL` to the `connectionString` of `plotib-db`.
+For an existing service, verify that this variable is present and points to
+the existing database. If it is missing, add it from that database's
+connection details in Render, or sync the Blueprint after confirming its
+`plotib-db` resource is the existing database. Do not point the service at a
+new empty database or use SQLite as a fallback; either can make existing user
+accounts appear to be missing.
+
 The service mounts the disk at `/var/data` and stores uploads in
 `/var/data/media`. Django collects static files during each build and runs
 migrations in the pre-deploy step. The new Postgres database starts empty; local
@@ -35,7 +43,8 @@ database, `plotib-media` disk, and `DATABASE_URL` connection. Do not delete and
 recreate either persistent resource or point the service at a newly created
 database: a new database starts with no user accounts, and a new disk does not
 contain existing uploads. A manual deploy does not populate missing Blueprint
-variables, so confirm `SECRET_KEY` is configured before redeploying.
+variables, so confirm both `SECRET_KEY` and `DATABASE_URL` are configured
+before redeploying.
 
 Confirm the web service still mounts `plotib-media` at `/var/data` and has
 `MEDIA_ROOT=/var/data/media`. Render runs database migrations before each
