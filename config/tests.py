@@ -122,3 +122,18 @@ class NotFoundPageTests(SimpleTestCase):
         self.assertTemplateUsed(response, "404.html")
         self.assertContains(response, "We couldn't find that page.", status_code=404)
         self.assertContains(response, "Return to Plotib", status_code=404)
+
+
+@override_settings(DEBUG=True)
+class DebugNotFoundPageTests(SimpleTestCase):
+    def test_unknown_url_uses_the_branded_404_in_debug_mode(self):
+        response = self.client.get('/this-page-does-not-exist/')
+
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateUsed(response, '404.html')
+        self.assertContains(response, 'We couldn\'t find that page.', status_code=404)
+        self.assertNotContains(
+            response,
+            'The current path,',
+            status_code=404,
+        )

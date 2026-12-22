@@ -1,24 +1,52 @@
 
 {% extends 'base.html' %}
 
-{% block title %}
-Create Playlist | Plotib
-{% endblock %}
+{% block title %}Create Playlist | Plotib{% endblock %}
 
 {% block content %}
+<section class="playlist-create-page">
+    <a class="playlist-create-back" href="{% url 'home' %}">
+        <span aria-hidden="true">&larr;</span> Back to videos
+    </a>
 
-<h1>Create a Playlist</h1>
+    <div class="playlist-create-layout">
+        <header class="playlist-create-intro">
+            <p class="playlist-eyebrow">YOUR LIBRARY</p>
+            <h1>Create a playlist</h1>
+            <p>
+                Bring your favorite videos together in one place and come back
+                to them whenever you like.
+            </p>
 
-<form method="POST">
+            <div class="playlist-create-art" aria-hidden="true">
+                <svg viewBox="0 0 120 120">
+                    <rect x="17" y="23" width="72" height="74" rx="12"/>
+                    <path d="M34 43h38M34 58h25M34 73h18"/>
+                    <circle cx="87" cy="82" r="22"/>
+                    <path d="m83 72 15 10-15 10z"/>
+                </svg>
+            </div>
+            <p class="playlist-create-tip">
+                You can add videos to your playlist from any video's page.
+            </p>
+        </header>
 
-    {% csrf_token %}
+        <div class="playlist-create-card">
+            <div class="playlist-create-card-heading">
+                <h2>Playlist details</h2>
+                <p>Give your collection a name and a short description.</p>
+            </div>
 
-    {{ form.as_p }}
+            <form method="post" class="auth-form playlist-create-form">
+                {% csrf_token %}
+                {{ form.as_p }}
 
-    <button type="submit">
-        Create Playlist
-    </button>
-
-</form>
+                <button class="playlist-create-submit" type="submit">
+                    Create playlist
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
 
 {% endblock %}
