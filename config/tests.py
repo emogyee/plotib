@@ -1,7 +1,15 @@
 from pathlib import Path
 import tempfile
+from unittest.mock import patch
 
+from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase, override_settings
+
+from config.settings import (
+    _debug_enabled,
+    _validate_render_database,
+    _validate_render_media_root,
+)
 
 
 class MediaServingTests(SimpleTestCase):
@@ -48,6 +56,61 @@ class MediaServingTests(SimpleTestCase):
         response = self.client.get("/media/../outside.txt")
 
         self.assertEqual(response.status_code, 404)
+
+
+class RenderMediaConfigurationTests(SimpleTestCase):
+    @patch('config.settings.Path.is_mount', return_value=True)
+    def test_accepts_media_root_inside_persistent_disk(self, is_mount):
+        disk_root = Path(tempfile.gettempdir()) / 'render-disk'
+
+        _validate_render_media_root(disk_root / 'media', disk_root)
+
+    @patch('config.settings.Path.is_mount', return_value=True)
+    def test_rejects_media_root_outside_persistent_disk(self, is_mount):
+        disk_root = Path(tempfile.gettempdir()) / 'render-disk'
+
+        with self.assertRaises(ImproperlyConfigured):
+            _validate_render_media_root(Path(tempfile.gettempdir()) / 'media', disk_root)
+
+    @patch('config.settings.Path.is_mount', return_value=False)
+    def test_rejects_unmounted_persistent_disk(self, is_mount):
+        disk_root = Path(tempfile.gettempdir()) / 'render-disk'
+
+        with self.assertRaises(ImproperlyConfigured):
+            _validate_render_media_root(disk_root / 'media', disk_root)
+
+
+class RenderDebugConfigurationTests(SimpleTestCase):
+    def test_local_debug_default_is_preserved(self):
+        self.assertTrue(_debug_enabled(None, None))
+
+    def test_render_defaults_to_debug_disabled(self):
+        self.assertFalse(_debug_enabled(None, 'plotib.onrender.com'))
+
+    def test_render_rejects_debug_enabled(self):
+        with self.assertRaises(ImproperlyConfigured):
+            _debug_enabled('true', 'plotib.onrender.com')
+
+
+class RenderDatabaseConfigurationTests(SimpleTestCase):
+    def test_accepts_postgresql_on_render(self):
+        _validate_render_database(
+            {'ENGINE': 'django.db.backends.postgresql'},
+            'plotib.onrender.com',
+        )
+
+    def test_rejects_sqlite_on_render(self):
+        with self.assertRaises(ImproperlyConfigured):
+            _validate_render_database(
+                {'ENGINE': 'django.db.backends.sqlite3'},
+                'plotib.onrender.com',
+            )
+
+    def test_allows_local_sqlite(self):
+        _validate_render_database(
+            {'ENGINE': 'django.db.backends.sqlite3'},
+            None,
+        )
 
 
 @override_settings(DEBUG=False)

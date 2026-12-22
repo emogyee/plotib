@@ -8,8 +8,41 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _validate_render_media_root(media_root, render_media_mount):
+    if not render_media_mount.is_mount():
+        raise ImproperlyConfigured(
+            "Render's persistent media disk must be mounted at /var/data."
+        )
+    try:
+        Path(media_root).resolve().relative_to(render_media_mount.resolve())
+    except ValueError as error:
+        raise ImproperlyConfigured(
+            "Set MEDIA_ROOT inside Render's persistent disk at /var/data."
+        ) from error
+
+
+def _debug_enabled(debug_value, render_external_hostname):
+    default_value = "false" if render_external_hostname else "true"
+    value = debug_value if debug_value is not None else default_value
+    debug_enabled = value.strip().lower() in {"true", "1", "yes", "on"}
+    if render_external_hostname and debug_enabled:
+        raise ImproperlyConfigured("DEBUG must be false on Render.")
+    return debug_enabled
+
+
+def _validate_render_database(database, render_external_hostname):
+    if (
+        render_external_hostname
+        and database["ENGINE"] != "django.db.backends.postgresql"
+    ):
+        raise ImproperlyConfigured(
+            "Render must use the persistent PostgreSQL database configured by DATABASE_URL."
+        )
+
+
 # Security
-DEBUG = os.environ.get("DEBUG", "True").strip().lower() in {"true", "1", "yes", "on"}
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+DEBUG = _debug_enabled(os.environ.get("DEBUG"), RENDER_EXTERNAL_HOSTNAME)
 SECRET_KEY = os.environ.get("SECRET_KEY")
 if not SECRET_KEY:
     if not DEBUG:
@@ -21,7 +54,6 @@ ALLOWED_HOSTS = [
     for host in os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
     if host.strip()
 ]
-RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
 
 if RENDER_EXTERNAL_HOSTNAME:
     ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
@@ -107,7 +139,7 @@ if DATABASE_URL:
             ssl_require=not DEBUG,
         )
     }
-elif DEBUG:
+elif DEBUG and not RENDER_EXTERNAL_HOSTNAME:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -116,6 +148,8 @@ elif DEBUG:
     }
 else:
     raise ImproperlyConfigured("Set DATABASE_URL to a persistent production database.")
+
+_validate_render_database(DATABASES["default"], RENDER_EXTERNAL_HOSTNAME)
 
 
 # Password validation
@@ -158,6 +192,10 @@ STORAGES = {
 # Media files
 MEDIA_URL = '/media/'
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", str(BASE_DIR / "media")))
+
+if RENDER_EXTERNAL_HOSTNAME:
+    render_media_mount = Path("/var/data")
+    _validate_render_media_root(MEDIA_ROOT, render_media_mount)
 
 
 # Email

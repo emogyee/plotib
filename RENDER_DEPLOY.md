@@ -16,6 +16,10 @@ static files during each build and runs migrations in the pre-deploy step.
 The new Postgres database starts empty; local SQLite records and existing
 uploads are not automatically imported.
 
+On Render, `DEBUG` must be `false` and `DATABASE_URL` must reference the
+existing `plotib-db`. The app now rejects a Render configuration that enables
+debug mode or starts without a database URL rather than silently using SQLite.
+
 ## Redeploying an existing instance
 
 When updating an existing Render deployment, keep its current `plotib-db`
@@ -29,6 +33,13 @@ Confirm the web service still mounts `plotib-media` at `/var/data` and has
 deploy; the current registration-email change uses Django's existing user
 email field and does not require a migration. New registrations must provide an
 email address, which is available in Control Panel > Users.
+
+The app now checks at startup that `/var/data` is actually mounted and
+`MEDIA_ROOT` is inside it, so it fails clearly instead of accepting uploads on
+temporary instance storage. Adding a disk does not copy files that were
+previously stored outside it. If an old media URL returns 404 after attaching
+the disk, restore that file from a backup or upload it again from the profile
+editor.
 
 After the first successful deploy, create an administrator from the Render
 service Shell:
