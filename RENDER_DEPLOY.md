@@ -10,6 +10,13 @@ current pricing before applying the Blueprint. The disk keeps uploads between
 deploys, but requires a single web-service instance and disables zero-downtime
 deploys.
 
+The first Render Blueprint already declared the `plotib-db` PostgreSQL database
+and `plotib-media` disk mounted at `/var/data`; these resources predate the
+startup checks. Earlier local settings used SQLite and `BASE_DIR / "media"`,
+which is not durable storage on Render. The checks do not create resources:
+keep using the existing database and disk, and confirm their names before
+syncing a Blueprint that could provision replacements.
+
 The Blueprint declares a generated `SECRET_KEY` and injects `DATABASE_URL`.
 Render creates the generated key when the Blueprint is first applied or synced.
 Deploying code to an existing service does not automatically apply Blueprint
@@ -29,8 +36,9 @@ accounts appear to be missing.
 
 The service mounts the disk at `/var/data` and stores uploads in
 `/var/data/media`. Django collects static files during each build and runs
-migrations in the pre-deploy step. The new Postgres database starts empty; local
-SQLite records and existing uploads are not automatically imported.
+migrations in the pre-deploy step. If applying the Blueprint provisions a new
+Postgres database, it starts empty; local SQLite records and existing uploads
+are not automatically imported.
 
 On Render, `DEBUG` must be `false` and `DATABASE_URL` must reference the
 existing `plotib-db`. The app now rejects a Render configuration that enables
