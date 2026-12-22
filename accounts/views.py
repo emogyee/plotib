@@ -1,13 +1,12 @@
 
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.views.decorators.http import require_POST
 from django.db import transaction
 
-from .forms import ProfileUpdateForm
+from .forms import ProfileUpdateForm, RegistrationForm
 from .models import Profile, Subscription
 from notifications.models import Notification
 from videos.models import Video
@@ -15,7 +14,7 @@ from videos.models import Video
 
 def register(request):
     if request.method == 'POST':
-        form = UserCreationForm(request.POST)
+        form = RegistrationForm(request.POST)
 
         if form.is_valid():
             with transaction.atomic():
@@ -29,7 +28,7 @@ def register(request):
             return redirect('login')
 
     else:
-        form = UserCreationForm()
+        form = RegistrationForm()
 
     return render(request, 'accounts/register.html', {
         'form': form

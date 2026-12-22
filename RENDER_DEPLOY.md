@@ -16,6 +16,20 @@ static files during each build and runs migrations in the pre-deploy step.
 The new Postgres database starts empty; local SQLite records and existing
 uploads are not automatically imported.
 
+## Redeploying an existing instance
+
+When updating an existing Render deployment, keep its current `plotib-db`
+database, `plotib-media` disk, and `DATABASE_URL` connection. Do not delete and
+recreate either persistent resource or point the service at a newly created
+database: a new database starts with no user accounts, and a new disk does not
+contain existing uploads.
+
+Confirm the web service still mounts `plotib-media` at `/var/data` and has
+`MEDIA_ROOT=/var/data/media`. Render runs database migrations before each
+deploy; the current registration-email change uses Django's existing user
+email field and does not require a migration. New registrations must provide an
+email address, which is available in Control Panel > Users.
+
 After the first successful deploy, create an administrator from the Render
 service Shell:
 
